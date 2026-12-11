@@ -2,7 +2,9 @@ pub mod clock;
 pub mod convert;
 pub mod error;
 pub mod instrument;
+pub mod midi;
 pub mod nbs;
+pub mod port;
 pub mod report;
 
 pub use clock::{check_interrupted, sleep_interruptible, INTERRUPTED};
