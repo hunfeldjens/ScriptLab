@@ -4,6 +4,7 @@ pub mod error;
 pub mod instrument;
 pub mod midi;
 pub mod nbs;
+pub mod player;
 pub mod port;
 pub mod report;
 
