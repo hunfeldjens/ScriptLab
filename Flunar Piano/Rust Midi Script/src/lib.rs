@@ -1,5 +1,7 @@
 pub mod clock;
+pub mod convert;
 pub mod error;
+pub mod instrument;
 pub mod nbs;
 pub mod report;
 
