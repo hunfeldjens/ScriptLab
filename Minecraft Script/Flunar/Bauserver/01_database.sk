@@ -1,0 +1,553 @@
+# ============================================================
+#  database.sk — Zentrale Datenbank-Verwaltung
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  PreparedStatements für SQL-Injection-Schutz
+# ============================================================
+
+import:
+    java.sql.DriverManager
+    java.util.UUID
+    org.bukkit.Bukkit
+
+# ── Verbindung holen ──
+function db_conn() :: object:
+    set {_c} to DriverManager.getConnection({db.host}, {db.user}, {db.pass})
+    if {_c} is not set:
+        send "[Flunar-DB] FEHLER: Verbindung fehlgeschlagen!" to console
+    return {_c}
+
+# ── Weltname normalisieren ──
+# Entfernt Namespace-Prefixe ("projekt:lobby" / "projekt_lobby" -> "lobby")
+function db_clean_worldname(wn: text) :: text:
+    set {_clean} to {_wn} in lowercase
+    if {_clean} starts with "projekt_":
+        set {_clean} to {_clean}.substring(8)
+    else if {_clean} starts with "privat_":
+        set {_clean} to {_clean}.substring(7)
+    else if {_clean} contains ":":
+        set {_parts::*} to {_clean} split at ":"
+        set {_clean} to {_parts::2}
+    return {_clean}
+
+# ── Tabellen erstellen ──
+on load:
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_s} to {_c}.createStatement()
+
+    # Spieler-Bans
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS server_kicks (id INT AUTO_INCREMENT PRIMARY KEY, uuid VARCHAR(36), name VARCHAR(36), by_uuid VARCHAR(36), by_name VARCHAR(36), reason VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS server_bans (id INT AUTO_INCREMENT PRIMARY KEY, uuid VARCHAR(36), name VARCHAR(36), by_uuid VARCHAR(36), by_name VARCHAR(36), reason VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, active TINYINT(1) DEFAULT 1, INDEX idx_uuid_active (uuid, active))")
+
+    # Projekte
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS bau_projekte (projekt_name VARCHAR(64) PRIMARY KEY, beschreibung TEXT, weltname VARCHAR(64), owner_uuid VARCHAR(36) DEFAULT NULL, whitelist_active TINYINT(1) DEFAULT 1)")
+    {_s}.executeUpdate("ALTER TABLE bau_projekte ADD COLUMN IF NOT EXISTS owner_uuid VARCHAR(36) DEFAULT NULL")
+    {_s}.executeUpdate("ALTER TABLE bau_projekte ADD COLUMN IF NOT EXISTS whitelist_active TINYINT(1) DEFAULT 1")
+    {_s}.executeUpdate("ALTER TABLE bau_projekte ADD COLUMN IF NOT EXISTS icon VARCHAR(64) DEFAULT 'map'")
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS projekt_bans (world VARCHAR(64), uuid VARCHAR(36), PRIMARY KEY(world, uuid))")
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS projekt_whitelist (world VARCHAR(64), uuid VARCHAR(36), PRIMARY KEY(world, uuid))")
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS projekt_autoload (world VARCHAR(64) PRIMARY KEY)")
+
+    # Projekt-Infos (fuer /projekt info)
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS projekt_infos (id INT AUTO_INCREMENT PRIMARY KEY, world VARCHAR(64), name VARCHAR(64), beschreibung TEXT, created_by VARCHAR(36), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, x DOUBLE DEFAULT NULL, y DOUBLE DEFAULT NULL, z DOUBLE DEFAULT NULL, yaw FLOAT DEFAULT NULL, pitch FLOAT DEFAULT NULL, INDEX idx_world (world))")
+    {_s}.executeUpdate("ALTER TABLE projekt_infos ADD COLUMN IF NOT EXISTS x DOUBLE DEFAULT NULL")
+    {_s}.executeUpdate("ALTER TABLE projekt_infos ADD COLUMN IF NOT EXISTS y DOUBLE DEFAULT NULL")
+    {_s}.executeUpdate("ALTER TABLE projekt_infos ADD COLUMN IF NOT EXISTS z DOUBLE DEFAULT NULL")
+    {_s}.executeUpdate("ALTER TABLE projekt_infos ADD COLUMN IF NOT EXISTS yaw FLOAT DEFAULT NULL")
+    {_s}.executeUpdate("ALTER TABLE projekt_infos ADD COLUMN IF NOT EXISTS pitch FLOAT DEFAULT NULL")
+
+    # Privat-Welten
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS privat_worlds (uuid VARCHAR(36) PRIMARY KEY, weltname VARCHAR(64))")
+
+    # Feature-Toggles
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS server_features (feature VARCHAR(32) PRIMARY KEY, aktiv TINYINT(1) DEFAULT 1)")
+
+    {_s}.close()
+    {_c}.close()
+    send "[Flunar-DB] Alle Tabellen initialisiert." to console
+    proj_cache_reload()
+    autoload_db_migrate_cache()
+    autoload_cache_reload()
+
+
+# ============================================================
+#  Projekt-Ban (PreparedStatements)
+# ============================================================
+
+function projektban_add(uuid: text, welt: text):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT IGNORE INTO projekt_bans (world, uuid) VALUES (?, ?)")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projektban_remove(uuid: text, welt: text):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("DELETE FROM projekt_bans WHERE world = ? AND uuid = ?")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projektban_check(uuid: text, welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return false
+    set {_ps} to {_c}.prepareStatement("SELECT 1 FROM projekt_bans WHERE LOWER(world) = LOWER(?) AND uuid = ? LIMIT 1")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    set {_rs} to {_ps}.executeQuery()
+    set {_found} to {_rs}.next()
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_found}
+
+
+# ============================================================
+#  Projekt-Whitelist (PreparedStatements)
+# ============================================================
+
+function projekt_wl_add(uuid: text, welt: text):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT IGNORE INTO projekt_whitelist (world, uuid) VALUES (?, ?)")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projekt_wl_remove(uuid: text, welt: text):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("DELETE FROM projekt_whitelist WHERE world = ? AND uuid = ?")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projekt_wl_check(uuid: text, welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return false
+    set {_ps} to {_c}.prepareStatement("SELECT 1 FROM projekt_whitelist WHERE LOWER(world) = LOWER(?) AND uuid = ? LIMIT 1")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    set {_rs} to {_ps}.executeQuery()
+    set {_found} to {_rs}.next()
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_found}
+
+function projekt_wl_set_active(welt: text, active: boolean):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("UPDATE bau_projekte SET whitelist_active = ? WHERE LOWER(weltname) = LOWER(?)")
+    if {_active} is true:
+        {_ps}.setInt(1, 1)
+    else:
+        {_ps}.setInt(1, 0)
+    {_ps}.setString(2, {_w})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projekt_wl_is_active(welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return false
+    set {_ps} to {_c}.prepareStatement("SELECT whitelist_active FROM bau_projekte WHERE LOWER(weltname) = LOWER(?) LIMIT 1")
+    {_ps}.setString(1, {_w})
+    set {_rs} to {_ps}.executeQuery()
+    set {_active} to false
+    if {_rs}.next():
+        if {_rs}.getInt("whitelist_active") is 1:
+            set {_active} to true
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_active}
+
+function projekt_is_owner(uuid: text, welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return false
+    set {_ps} to {_c}.prepareStatement("SELECT 1 FROM bau_projekte WHERE LOWER(weltname) = LOWER(?) AND owner_uuid = ? LIMIT 1")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_uuid})
+    set {_rs} to {_ps}.executeQuery()
+    set {_found} to {_rs}.next()
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_found}
+
+# ── Alle gewhitelisteten Spieler einer Welt (als Namen) ──
+function projekt_wl_names(welt: text) :: texts:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return {_list::*}
+    set {_ps} to {_c}.prepareStatement("SELECT uuid FROM projekt_whitelist WHERE LOWER(world) = LOWER(?)")
+    {_ps}.setString(1, {_w})
+    set {_rs} to {_ps}.executeQuery()
+    while {_rs}.next():
+        set {_u} to {_rs}.getString("uuid")
+        set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_u}))
+        set {_n} to {_op}.getName()
+        if {_n} is set:
+            add "%{_n}%" to {_list::*}
+        else:
+            add "%{_u}%" to {_list::*}
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_list::*}
+
+
+# ============================================================
+#  Privat-Welten (UUID-basiert)
+# ============================================================
+
+function privat_world_get(uuid: text) :: text:
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return ""
+    set {_ps} to {_c}.prepareStatement("SELECT weltname FROM privat_worlds WHERE uuid = ? LIMIT 1")
+    {_ps}.setString(1, {_uuid})
+    set {_rs} to {_ps}.executeQuery()
+    set {_welt} to ""
+    if {_rs}.next():
+        set {_welt} to {_rs}.getString("weltname")
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_welt}
+
+function privat_world_set(uuid: text, welt: text):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT INTO privat_worlds (uuid, weltname) VALUES (?, ?) ON DUPLICATE KEY UPDATE weltname = VALUES(weltname)")
+    {_ps}.setString(1, {_uuid})
+    {_ps}.setString(2, {_welt})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+
+# ============================================================
+#  Projekt-Cache
+# ============================================================
+
+function proj_cache_reload():
+    delete {projekt.names::*}
+    delete {projekt.desc::*}
+    delete {projekt.world::*}
+    delete {projekt.icon::*}
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_s} to {_c}.createStatement()
+    set {_rs} to {_s}.executeQuery("SELECT projekt_name, beschreibung, weltname, icon FROM bau_projekte ORDER BY projekt_name")
+    set {_i} to 1
+    while {_rs}.next():
+        set {projekt.names::%{_i}%} to {_rs}.getString("projekt_name")
+        set {projekt.desc::%{_i}%}  to {_rs}.getString("beschreibung")
+        set {projekt.world::%{_i}%} to {_rs}.getString("weltname")
+        set {projekt.icon::%{_i}%}  to {_rs}.getString("icon")
+        if {projekt.icon::%{_i}%} is not set:
+            set {projekt.icon::%{_i}%} to "map"
+        add 1 to {_i}
+    {_rs}.close()
+    {_s}.close()
+    {_c}.close()
+
+function proj_db_add(proj: text, welt: text, beschr: text, owner: text, icon: text):
+    set {_cleanWelt} to db_clean_worldname({_welt})
+    set {_ic} to {_icon} in lowercase
+    if {_ic} is "":
+        set {_ic} to "map"
+    send "[Flunar-DB] Projekt eintragen: %{_proj}% | Welt: %{_cleanWelt}% | Owner: %{_owner}% | Icon: %{_ic}%" to console
+    set {_c} to db_conn()
+    if {_c} is not set:
+        send "[Flunar-DB] FEHLER: Keine DB-Verbindung fuer proj_db_add!" to console
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT INTO bau_projekte (projekt_name, beschreibung, weltname, owner_uuid, whitelist_active, icon) VALUES (?, ?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE beschreibung = VALUES(beschreibung), weltname = VALUES(weltname), icon = VALUES(icon)")
+    {_ps}.setString(1, {_proj})
+    {_ps}.setString(2, {_beschr})
+    {_ps}.setString(3, {_cleanWelt})
+    {_ps}.setString(4, {_owner})
+    {_ps}.setString(5, {_ic})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+    send "[Flunar-DB] Projekt '%{_proj}%' erfolgreich eingetragen." to console
+    proj_cache_reload()
+
+function proj_db_delete(proj: text):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("DELETE FROM bau_projekte WHERE projekt_name = ?")
+    {_ps}.setString(1, {_proj})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+    proj_cache_reload()
+
+# ── Icon eines bestehenden Projekts ändern ──
+function proj_db_set_icon(welt: text, icon: text):
+    set {_w} to db_clean_worldname({_welt})
+    set {_ic} to {_icon} in lowercase
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("UPDATE bau_projekte SET icon = ? WHERE LOWER(weltname) = LOWER(?)")
+    {_ps}.setString(1, {_ic})
+    {_ps}.setString(2, {_w})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+    proj_cache_reload()
+
+# ── Prüfen ob eine Welt als Projekt in der DB existiert ──
+function proj_db_exists(welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return false
+    set {_ps} to {_c}.prepareStatement("SELECT 1 FROM bau_projekte WHERE LOWER(weltname) = LOWER(?) LIMIT 1")
+    {_ps}.setString(1, {_w})
+    set {_rs} to {_ps}.executeQuery()
+    set {_found} to {_rs}.next()
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_found}
+
+
+# ============================================================
+#  Projekt-Infos (/projekt info) — PreparedStatements
+# ============================================================
+
+function projinfo_add(welt: text, name: text, beschr: text, by: text, x: number, y: number, z: number, yaw: number, pitch: number):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT INTO projekt_infos (world, name, beschreibung, created_by, x, y, z, yaw, pitch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    {_ps}.setString(1, {_w})
+    {_ps}.setString(2, {_name})
+    {_ps}.setString(3, {_beschr})
+    {_ps}.setString(4, {_by})
+    {_ps}.setDouble(5, {_x})
+    {_ps}.setDouble(6, {_y})
+    {_ps}.setDouble(7, {_z})
+    {_ps}.setDouble(8, {_yaw})
+    {_ps}.setDouble(9, {_pitch})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+function projinfo_delete(id: number):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("DELETE FROM projekt_infos WHERE id = ?")
+    {_ps}.setInt(1, {_id})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+# Liste aller Infos einer Welt — welt = "" liefert ALLE Projekte
+# Rückgabe-Format je Eintrag: "id;;name;;beschreibung;;welt;;x;;y;;z;;yaw;;pitch;;ersteller"
+# (x/y/z/yaw/pitch = "-" wenn keine Position gespeichert ist)
+function projinfo_list(welt: text) :: texts:
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return {_list::*}
+    if {_welt} is "":
+        set {_ps} to {_c}.prepareStatement("SELECT id, world, name, beschreibung, x, y, z, yaw, pitch, created_by FROM projekt_infos ORDER BY world, id")
+    else:
+        set {_w} to db_clean_worldname({_welt})
+        set {_ps} to {_c}.prepareStatement("SELECT id, world, name, beschreibung, x, y, z, yaw, pitch, created_by FROM projekt_infos WHERE LOWER(world) = LOWER(?) ORDER BY id")
+        {_ps}.setString(1, {_w})
+    set {_rs} to {_ps}.executeQuery()
+    while {_rs}.next():
+        set {_id} to {_rs}.getInt("id")
+        set {_n}  to {_rs}.getString("name")
+        set {_b}  to {_rs}.getString("beschreibung")
+        set {_wn} to {_rs}.getString("world")
+        set {_x} to {_rs}.getString("x")
+        set {_y} to {_rs}.getString("y")
+        set {_z} to {_rs}.getString("z")
+        set {_yaw} to {_rs}.getString("yaw")
+        set {_pitch} to {_rs}.getString("pitch")
+        if {_x} is not set:
+            set {_x} to "-"
+        if {_y} is not set:
+            set {_y} to "-"
+        if {_z} is not set:
+            set {_z} to "-"
+        if {_yaw} is not set:
+            set {_yaw} to "0"
+        if {_pitch} is not set:
+            set {_pitch} to "0"
+
+        # Ersteller-UUID zu Spielernamen auflösen
+        set {_ersteller} to "Unbekannt"
+        set {_by} to {_rs}.getString("created_by")
+        if {_by} is set:
+            set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_by}))
+            if {_op} is set:
+                set {_opName} to {_op}.getName()
+                if {_opName} is set:
+                    set {_ersteller} to "%{_opName}%"
+
+        add "%{_id}%;;%{_n}%;;%{_b}%;;%{_wn}%;;%{_x}%;;%{_y}%;;%{_z}%;;%{_yaw}%;;%{_pitch}%;;%{_ersteller}%" to {_list::*}
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_list::*}
+
+
+
+
+# ============================================================
+#  Projekt-Autoload (DB-basiert, Variable nur Cache)
+# ============================================================
+
+function autoload_db_migrate_cache():
+    # Alte lokale Variable einmalig in die DB übernehmen.
+    if {autoload.worlds::*} is not set:
+        stop
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT IGNORE INTO projekt_autoload (world) VALUES (?)")
+    loop {autoload.worlds::*}:
+        if loop-value is set:
+            set {_w} to db_clean_worldname(loop-value)
+            {_ps}.setString(1, {_w})
+            {_ps}.addBatch()
+    {_ps}.executeBatch()
+    {_ps}.close()
+    {_c}.close()
+
+function autoload_cache_reload():
+    delete {autoload.worlds::*}
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_s} to {_c}.createStatement()
+    set {_rs} to {_s}.executeQuery("SELECT world FROM projekt_autoload ORDER BY world")
+    set {_i} to 1
+    while {_rs}.next():
+        set {autoload.worlds::%{_i}%} to {_rs}.getString("world")
+        add 1 to {_i}
+    {_rs}.close()
+    {_s}.close()
+    {_c}.close()
+
+function autoload_set(welt: text, active: boolean):
+    set {_w} to db_clean_worldname({_welt})
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    if {_active} is true:
+        set {_ps} to {_c}.prepareStatement("INSERT IGNORE INTO projekt_autoload (world) VALUES (?)")
+        {_ps}.setString(1, {_w})
+        {_ps}.executeUpdate()
+        {_ps}.close()
+    else:
+        set {_ps} to {_c}.prepareStatement("DELETE FROM projekt_autoload WHERE LOWER(world) = LOWER(?)")
+        {_ps}.setString(1, {_w})
+        {_ps}.executeUpdate()
+        {_ps}.close()
+    {_c}.close()
+    autoload_cache_reload()
+
+function autoload_is_active(welt: text) :: boolean:
+    set {_w} to db_clean_worldname({_welt})
+    loop {autoload.worlds::*}:
+        if loop-value is {_w}:
+            return true
+    return false
+
+
+# ============================================================
+#  Feature-Toggles (Zustand in der DB, Variablen nur als Cache)
+# ============================================================
+
+function feature_db_set(name: text, active: boolean):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT INTO server_features (feature, aktiv) VALUES (?, ?) ON DUPLICATE KEY UPDATE aktiv = VALUES(aktiv)")
+    {_ps}.setString(1, {_name})
+    if {_active} is true:
+        {_ps}.setInt(2, 1)
+    else:
+        {_ps}.setInt(2, 0)
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+# Speichert den kompletten Cache {feature::*} in einer Verbindung (Batch)
+function feature_db_save_cache():
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("INSERT INTO server_features (feature, aktiv) VALUES (?, ?) ON DUPLICATE KEY UPDATE aktiv = VALUES(aktiv)")
+    loop {features::*}:
+        {_ps}.setString(1, loop-value)
+        if {feature::%loop-value%} is true:
+            {_ps}.setInt(2, 1)
+        else:
+            {_ps}.setInt(2, 0)
+        {_ps}.addBatch()
+    {_ps}.executeBatch()
+    {_ps}.close()
+    {_c}.close()
+
+# Lädt alle gespeicherten Feature-Zustände in den Cache {feature::*}
+function feature_db_load_all():
+    delete {feature::*}
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_s} to {_c}.createStatement()
+    set {_rs} to {_s}.executeQuery("SELECT feature, aktiv FROM server_features")
+    while {_rs}.next():
+        set {_f} to {_rs}.getString("feature")
+        if {_rs}.getInt("aktiv") is 1:
+            set {feature::%{_f}%} to true
+        else:
+            set {feature::%{_f}%} to false
+    {_rs}.close()
+    {_s}.close()
+    {_c}.close()

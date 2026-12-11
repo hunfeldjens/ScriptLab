@@ -1,0 +1,252 @@
+command /adminshop [<text>]:
+	aliases: shop,
+	trigger:
+		if arg-1 is not set:
+			message "%{server_prefix}% &7Bitte wähle einen &aKategorie&7."
+			message "%{server_prefix}% &7Verfügbar: &aEssen&7, &aErze&7, &aWerkzeuge&7, &aSetzlinge&7, &aHolz&7, &aSteine&7, &aRedstone&7, &aSpawn-eier&7, &aKöpfe&7 "
+			stop
+		if arg-1 is set:
+			if arg-1 is "essen":
+				execute player command "/le-essentials-essen"
+				stop
+		if arg-1 is set:
+			if arg-1 is "erze":
+				execute player command "/le-essentials-erze"
+				stop
+		if arg-1 is set:
+			if arg-1 is "werkzeug":
+				execute player command "/le-essentials-werkzeuge"
+				stop
+		if arg-1 is set:
+			if arg-1 is "setzlinge":
+				execute player command "/le-essentials-setzlinge"
+				stop
+		if arg-1 is set:
+			if arg-1 is "holz":
+				execute player command "/le-essentials-holz"
+				stop
+		if arg-1 is set:
+			if arg-1 is "steine":
+				execute player command "/le-essentials-steine"
+				stop
+		if arg-1 is set:
+			if arg-1 is "redstone":
+				execute player command "/le-essentials-redstone"
+				stop
+		if arg-1 is set:
+			if arg-1 is "essen":
+				execute player command "/le-essentials-essen"
+				stop
+		if arg-1 is set:
+			if arg-1 is "köpfe":
+				execute player command "/le-essentials-skulls"
+				stop
+		if arg-1 is set:
+			if arg-1 is "elytra":
+				execute player command "/le-essentials-elytra"
+				stop
+		if arg-1 is set:
+			if arg-1 is "spawn-eier":
+				execute player command "/le-essentials-sonstiges"
+				stop
+
+#command /gui-adminshop:
+#	trigger:
+#		open chest inventory with 6 rows named "&6AdminShop-1" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows
+#		set slot 0 of player's current inventory to black stained glass pane named "&a"
+#		set slot 1 of player's current inventory to black stained glass pane named "&a"
+#		set slot 2 of player's current inventory to black stained glass pane named "&a"
+#		set slot 3 of player's current inventory to black stained glass pane named "&a"
+#		set slot 4 of player's current inventory to black stained glass pane named "&a"
+#		set slot 5 of player's current inventory to black stained glass pane named "&a"
+#		set slot 6 of player's current inventory to black stained glass pane named "&a"
+#		set slot 7 of player's current inventory to black stained glass pane named "&a"
+#		set slot 8 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 9 of player's current inventory to black stained glass pane named "&a"
+#		set slot 10 of player's current inventory to black stained glass pane named "&a"
+#		set slot 11 of player's current inventory to bread named "&8● &a&lEssen"
+#		set slot 12 of player's current inventory to black stained glass pane named "&a"
+#		set slot 13 of player's current inventory to diamond named "&8● &a&lErze"
+#		set slot 14 of player's current inventory to black stained glass pane named "&a"
+#		set slot 15 of player's current inventory to hoe block named "&8● &a&lWerkzeuge"
+#		set slot 16 of player's current inventory to black stained glass pane named "&a"
+#		set slot 17 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 18 of player's current inventory to black stained glass pane named "&a"
+#		set slot 19 of player's current inventory to black stained glass pane named "&a"
+#		set slot 20 of player's current inventory to black stained glass pane named "&a"
+#		set slot 21 of player's current inventory to black stained glass pane named "&a"
+#		set slot 22 of player's current inventory to black stained glass pane named "&a"
+#		set slot 23 of player's current inventory to black stained glass pane named "&a"
+#		set slot 24 of player's current inventory to black stained glass pane named "&a"
+#		set slot 25 of player's current inventory to black stained glass pane named "&a"
+#		set slot 26 of player's current inventory to black stained glass pane named "&a"
+#		
+#		set slot 27 of player's current inventory to black stained glass pane named "&a"
+#		set slot 28 of player's current inventory to oak sapling named "&8● &a&lSetzlinge"
+#		set slot 29 of player's current inventory to black stained glass pane named "&a"
+#		set slot 30 of player's current inventory to oak log named "&8● &a&lHolz"
+#		set slot 31 of player's current inventory to black stained glass pane named "&a"
+#		set slot 32 of player's current inventory to obsidian named "&8● &a&lSteine"
+#		set slot 33 of player's current inventory to black stained glass pane named "&a"
+#		set slot 34 of player's current inventory to redstone named "&8● &a&lRedstone"
+#		set slot 35 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 36 of player's current inventory to black stained glass pane named "&a"
+#		set slot 37 of player's current inventory to black stained glass pane named "&a"
+#		set slot 38 of player's current inventory to black stained glass pane named "&a"
+#		set slot 39 of player's current inventory to black stained glass pane named "&a"
+#		set slot 40 of player's current inventory to black stained glass pane named "&a"
+#		set slot 41 of player's current inventory to black stained glass pane named "&a"
+#		set slot 42 of player's current inventory to black stained glass pane named "&a"
+#		set slot 43 of player's current inventory to black stained glass pane named "&a"
+#		set slot 44 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 45 of player's current inventory to black stained glass pane named "&a"
+#		set slot 46 of player's current inventory to black stained glass pane named "&a"
+#		set slot 47 of player's current inventory to black stained glass pane named "&a"
+#		set slot 48 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 49 of player's current inventory to gunpowder named "&8● &a&lSeite 1/2"
+#
+#		set slot 50 of player's current inventory to black stained glass pane named "&a"
+#		set slot 51 of player's current inventory to black stained glass pane named "&a"
+#		set slot 52 of player's current inventory to black stained glass pane named "&a"
+#		set slot 53 of player's current inventory to arrow named "&8● &a&lnächste Seite -->"
+#
+
+#on inventory click:
+#	if player's current inventory's name is "&6AdminShop-1":
+#		cancel event
+#		if clicked slot is 11:
+#			close player's inventory
+#			execute player command "/le-essentials-essen"
+#			cancel event
+#		if clicked slot is 13:
+#			close player's inventory
+#			execute player command "/le-essentials-erze"
+#			cancel event
+#		if clicked slot is 15:
+#			close player's inventory
+#			execute player command "/le-essentials-werkzeuge"
+#			cancel event
+#		if clicked slot is 28:
+#			close player's inventory
+#			execute player command "/le-essentials-setzlinge"
+#			cancel event
+#		if clicked slot is 30:
+#			close player's inventory
+#			execute player command "/le-essentials-holz"
+#			cancel event
+#		if clicked slot is 32:
+#			close player's inventory
+#			execute player command "/le-essentials-steine"
+#			cancel event
+#		if clicked slot is 34:
+#			close player's inventory
+#			execute player command "/le-essentials-redstone"
+#			cancel event
+#
+#
+#		if clicked slot is 53:
+#			close player's inventory
+#			execute player command "/le-essentials-adminshop-page2"
+#			cancel event
+#
+#command /le-essentials-adminshop-page2:
+#	trigger:
+#		open chest inventory with 6 rows named "&6AdminShop-2" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows
+#		set slot 0 of player's current inventory to black stained glass pane named "&a"
+#		set slot 1 of player's current inventory to black stained glass pane named "&a"
+#		set slot 2 of player's current inventory to black stained glass pane named "&a"
+#		set slot 3 of player's current inventory to black stained glass pane named "&a"
+#		set slot 4 of player's current inventory to black stained glass pane named "&a"
+#		set slot 5 of player's current inventory to black stained glass pane named "&a"
+#		set slot 6 of player's current inventory to black stained glass pane named "&a"
+#		set slot 7 of player's current inventory to black stained glass pane named "&a"
+#		set slot 8 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 9 of player's current inventory to black stained glass pane named "&a"
+#		set slot 10 of player's current inventory to black stained glass pane named "&a"
+#		set slot 11 of player's current inventory to spawn egg named "&8● &a&lSpawn Eier"
+#		set slot 12 of player's current inventory to black stained glass pane named "&a"
+#		set slot 13 of player's current inventory to skull named "&8● &a&lKöpfe"
+#		set slot 14 of player's current inventory to black stained glass pane named "&a"
+#		set slot 15 of player's current inventory to Elytra named "&8● &a&lElytra"
+#		set slot 16 of player's current inventory to black stained glass pane named "&a"
+#		set slot 17 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 18 of player's current inventory to black stained glass pane named "&a"
+#		set slot 19 of player's current inventory to black stained glass pane named "&a"
+#		set slot 20 of player's current inventory to black stained glass pane named "&a"
+#		set slot 21 of player's current inventory to black stained glass pane named "&a"
+#		set slot 22 of player's current inventory to black stained glass pane named "&a"
+#		set slot 23 of player's current inventory to black stained glass pane named "&a"
+#		set slot 24 of player's current inventory to black stained glass pane named "&a"
+#		set slot 25 of player's current inventory to black stained glass pane named "&a"
+#		set slot 26 of player's current inventory to black stained glass pane named "&a"
+#		
+#		set slot 27 of player's current inventory to black stained glass pane named "&a"
+#		set slot 28 of player's current inventory to black stained glass pane named "&a"
+#		set slot 29 of player's current inventory to black stained glass pane named "&a"
+#		set slot 30 of player's current inventory to Enchanting Table named "&8● &a&lVerzauberungen"
+#		set slot 31 of player's current inventory to black stained glass pane named "&a"        
+#		set slot 32 of player's current inventory to Dragon egg named "&8● &a&lSonstiges &7- &5Beacon, Spawner und co."
+#		set slot 33 of player's current inventory to black stained glass pane named "&a"
+#		set slot 34 of player's current inventory to black stained glass pane named "&a"
+#		set slot 35 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 36 of player's current inventory to black stained glass pane named "&a"
+#		set slot 37 of player's current inventory to black stained glass pane named "&a"
+#		set slot 38 of player's current inventory to black stained glass pane named "&a"
+#		set slot 39 of player's current inventory to black stained glass pane named "&a"
+#		set slot 40 of player's current inventory to black stained glass pane named "&a"
+#		set slot 41 of player's current inventory to black stained glass pane named "&a"
+#		set slot 42 of player's current inventory to black stained glass pane named "&a"
+#		set slot 43 of player's current inventory to black stained glass pane named "&a"
+#		set slot 44 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 53 of player's current inventory to black stained glass pane named "&a"
+#		set slot 46 of player's current inventory to black stained glass pane named "&a"
+#		set slot 47 of player's current inventory to black stained glass pane named "&a"
+#		set slot 48 of player's current inventory to black stained glass pane named "&a"
+#
+#		set slot 49 of player's current inventory to gunpowder named "&8● &a&lSeite 2/2"
+#
+#		set slot 50 of player's current inventory to black stained glass pane named "&a"
+#		set slot 51 of player's current inventory to black stained glass pane named "&a"
+#		set slot 52 of player's current inventory to black stained glass pane named "&a"
+#		set slot 45 of player's current inventory to arrow named "&8● &a&l<-- voherige Seite"
+#
+#
+#on inventory click:
+#	if player's current inventory's name is "&6AdminShop-2":
+#		cancel event
+#		if clicked slot is 11:
+#			close player's inventory
+#			execute player command "/le-essentials-spawneggs"
+#			cancel event
+#		if clicked slot is 13:
+#			close player's inventory
+#			execute player command "/le-essentials-köpfe"
+#			cancel event
+#		if clicked slot is 15:
+#			close player's inventory
+#			execute player command "/le-essentials-elytra"
+#			cancel event
+#		if clicked slot is 30:
+#			close player's inventory
+#			execute player command "/le-essentials-verzauberungen"
+#			cancel event
+#		if clicked slot is 32:
+#			close player's inventory
+#			execute player command "/le-essentials-sonstiges"
+#			cancel event
+#
+#
+#		if clicked slot is 45:
+#			close player's inventory
+#			execute player command "/adminshop"
+#			cancel event
+

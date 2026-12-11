@@ -1,0 +1,12 @@
+on teleport:
+    set {back::%player%} to location of player
+
+on death:
+    set {back::%victim%} to location of victim
+
+command /back:
+    permission: spigot.system.back
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        teleport player to {back::%player%}
+        send "%{server_prefix}%&7Du wurdest &aerfolgreich &7zurück Teleportiert."

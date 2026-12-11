@@ -1,0 +1,31 @@
+####### Portal Gebaut #######
+on portal creation:
+    send "%{server_prefix}%&7Du hast ein Potal gebaut. Leider funktioniert dieses hier nicht."
+    send "%{server_prefix}%&7Gehe in die Farmwelt und gebe &a/nether &7oder &a/theend &7ein. Dann gelangst du zum Nether oder zum End."
+    send "%{server_prefix}%&7Mit &a/world &7kommst du dann wieder in die normale Welt."
+
+####### Server switchen #######
+command /CityBuild:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: city,
+    trigger:
+        send "%{server_prefix}%&7Du befindest dich bereits auf dem &aCityBuild."
+
+command /farmwelt:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: farm,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aFarmwelt &7gesendet"
+        connect player to "Farmwelt-0"
+
+
+command /freebuild:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: farm,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aFreeBuild &7gesendet"
+        connect player to "FreeBuild-0"
+

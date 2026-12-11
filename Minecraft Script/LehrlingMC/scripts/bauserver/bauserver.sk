@@ -1,0 +1,59 @@
+on load:
+	set {server_prefix} to "&4System &7» "
+
+on first join:
+	send title "&6LehrlingMC &6&l%player%&b&l!" to player
+	wait 5 seconds
+	send title "&5Bauserver" to player
+	wait 5 seconds
+	send title "&cInfo&7!" to player
+	send subtitle "&aHilde findet ihr /bauserver-befehle" to player 
+
+on join:
+	send title "&6LehrlingMC!" to player
+	send subtitle "&5Bauserver" to player 
+
+
+command /privatewelt [<offline player>]:
+	executable by: player
+	permission: spigot.system.bauserver
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		if player has permissions "spigot.system.bauserver":
+			execute console command "mvtp %player% %player%"
+
+command /privatewelt-create [<offline player>]:
+	executable by: player
+	permission: spigot.system.bauserver
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		if player has permissions "spigot.system.bauserver":
+			execute console command "mv create %player% normal -t flat"
+			send "%{server_prefix}%&7Deine Welt wird erstellt. Du wirst automatisch hin Teleportiert!."
+			wait 7 seconds
+			send "%{server_prefix}%&7&aFertig &7.... &eTeleporting &7... mit /privatewelt kommst du immer wieder zurück"
+			execute console command "mvtp %player% %player%"
+
+command /create-world [<Bauprojekt>]:
+	executable by: player
+	permission: spigot.system.bauserver.createworld
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		if player has permissions "spigot.system.bauserver.createworld":
+		send "%{server_prefix}%&c Diese Funktion Entwickelt Lehrling noch."
+
+
+command /bauserver-befehle:
+	executable by: player, console
+	permission: spigot.system.bauserver
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		send "%{server_prefix}%&7============= &6Hilfe &7============="
+		send "%{server_prefix}%&7"
+		send "%{server_prefix}%&c/privatewelt-create &7= &eErstellt deine Private Welt!"
+		send "%{server_prefix}%&c/privatewelt &7= &eTeleportiert dich direkt zu deiner Privaten Welt!"
+		send "%{server_prefix}%&c/create-world <BauProjekt> normal/flat &7= &eErstelle eine neue Projekt Welt! &cIn Arbeit"
+		send "%{server_prefix}%&c/tpa <spieler> &7= &eSendet eine TPA anfrage!"
+		send "%{server_prefix}%&c/back &7= &eTeleportiert dich zu deinen Vorherigen Punkt zurück!"
+		send "%{server_prefix}%&c/gm 1/2/3 &7= &eÄndert deinen Spielmodus in Gamemode 1,2 oder 3"
+		send "%{server_prefix}%&c/projekte &7= &eÖffnet ein Menü, mit den aktuellen BauProjekten. &cIn Arbeit"

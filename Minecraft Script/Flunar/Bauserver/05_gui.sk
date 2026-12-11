@@ -1,0 +1,1503 @@
+# ============================================================
+#  gui.sk — Projekt-GUI & Click-Handler
+#  Skript 2.15.3 | skript-reflect 2.6.3
+#  Slot→Projekt Zuordnung per Variable {gui_slot::UUID::SLOT}
+#  Lazy-Load nutzt create_project_world (Namespace: projekt)
+# ============================================================
+
+import:
+    java.io.File
+    org.bukkit.Bukkit
+    java.util.UUID
+
+# ── Icon-Text ("diamond_boots") in ein Item umwandeln, Fallback: Karte ──
+function icon_to_item(icon: text) :: item:
+    set {_n} to {_icon} in lowercase
+    replace all "_" with " " in {_n}
+    set {_t} to {_n} parsed as item type
+    if {_t} is set:
+        return 1 of {_t}
+    return 1 of map
+
+# ── Langen Text für Lore umbrechen: alle 6 Wörter eine neue Zeile ──
+# prefix = MiniMessage-Farbe, die vor jede Zeile gesetzt wird (z.B. "<gray>")
+function wrap_lore(txt: text, prefix: text) :: texts:
+    set {_words::*} to {_txt} split at " "
+    set {_line} to ""
+    set {_count} to 0
+    loop {_words::*}:
+        if {_line} is "":
+            set {_line} to loop-value
+        else:
+            set {_line} to "%{_line}% %loop-value%"
+        add 1 to {_count}
+        if {_count} >= 6:
+            add "%{_prefix}%%{_line}%" to {_out::*}
+            set {_line} to ""
+            set {_count} to 0
+    if {_line} is not "":
+        add "%{_prefix}%%{_line}%" to {_out::*}
+    if {_out::*} is not set:
+        add "%{_prefix}%" to {_out::*}
+    return {_out::*}
+
+function open_projekte_gui(p: player, admin: boolean, page: number):
+    proj_cache_reload()
+    set {_uuid} to "%uuid of {_p}%"
+    set {_puuid} to "%uuid of {_p}%"
+
+    # ── Gesamtanzahl: echte Projekte + Debug-Einträge (Seitensystem-Test) ──
+    set {_real} to amount of {projekt.names::*}
+    set {_debug} to 0
+    if {pagedebug::%{_uuid}%} is set:
+        set {_debug} to {pagedebug::%{_uuid}%}
+    set {_total} to {_real} + {_debug}
+
+    # ── Seiten berechnen: 18 Projekte pro Seite (Slots 0–17) ──
+    set {_pages} to ceil({_total} / 18)
+    if {_pages} < 1:
+        set {_pages} to 1
+    if {_page} < 1:
+        set {_page} to 1
+    if {_page} > {_pages}:
+        set {_page} to {_pages}
+
+    if {_admin} is true:
+        set {_inv} to chest inventory with 3 rows named "<red>Bauprojekte (Admin) <dark_gray>– Seite %{_page}%/%{_pages}%"
+    else:
+        set {_inv} to chest inventory with 3 rows named "Bauprojekte <dark_gray>– Seite %{_page}%/%{_pages}%"
+
+    # ── Navigationsleiste (Slots 18–26) ──
+    set slot (all integers from 18 to 26) of {_inv} to gray stained glass pane named " "
+    if {_page} > 1:
+        set {_prev} to arrow named "<yellow>◀ Vorherige Seite"
+        set lore of {_prev} to "<gray>Zu Seite <white>%{_page} - 1%"
+        set slot 18 of {_inv} to {_prev}
+    set {_close} to barrier named "<red><bold>Schließen"
+    set lore of {_close} to "<gray>Seite <white>%{_page}%<gray>/<white>%{_pages}%"
+    set slot 22 of {_inv} to {_close}
+    if {_page} < {_pages}:
+        set {_next} to arrow named "<yellow>Nächste Seite ▶"
+        set lore of {_next} to "<gray>Zu Seite <white>%{_page} + 1%"
+        set slot 26 of {_inv} to {_next}
+
+    # ── Projekte der aktuellen Seite eintragen ──
+    set {_start} to ({_page} - 1) * 18
+    set {_end} to {_start} + 17
+    set {_g} to 0
+    set {_i} to 0
+    loop {projekt.names::*}:
+        if {_g} > {_end}:
+            stop loop
+        if {_g} < {_start}:
+            add 1 to {_g}
+            continue
+        set {_projName} to loop-value
+        set {_cacheIdx} to loop-index
+        set {_desc} to {projekt.desc::%{_cacheIdx}%}
+        if {_desc} is not set:
+            set {_desc} to ""
+        set {_welt} to {projekt.world::%{_cacheIdx}%}
+        set {_icon} to {projekt.icon::%{_cacheIdx}%}
+        if {_icon} is not set:
+            set {_icon} to "map"
+
+        set {_slotmap::%{_i}%} to {_cacheIdx}
+
+        # ── Item aus dem gespeicherten Icon bauen ──
+        set {_item} to icon_to_item({_icon})
+        set name of {_item} to "%{_projName}%"
+
+        # ── Lore aufbauen ──
+        delete {_lore::*}
+        set {_descLines::*} to wrap_lore({_desc}, "<gray>")
+        loop {_descLines::*}:
+            add loop-value-2 to {_lore::*}
+        add "<dark_gray>Welt: <yellow>%{_welt}%" to {_lore::*}
+        add "" to {_lore::*}
+
+        # Whitelist-Status + eigene Freischaltung
+        set {_wlActive} to projekt_wl_is_active({_welt})
+        if {_wlActive} is true:
+            add "<dark_gray>Whitelist: <green>Aktiv" to {_lore::*}
+            if {_p} has permission "bauserver.admin":
+                add "<green>✔ Du hast Zugriff <dark_gray>(Admin)" to {_lore::*}
+            else if projekt_is_owner({_puuid}, {_welt}) is true:
+                add "<green>✔ Du hast Zugriff <dark_gray>(Owner)" to {_lore::*}
+            else if projekt_wl_check({_puuid}, {_welt}) is true:
+                add "<green>✔ Du bist gewhitelistet" to {_lore::*}
+            else:
+                add "<red>✘ Du bist nicht gewhitelistet" to {_lore::*}
+        else:
+            add "<dark_gray>Whitelist: <red>Inaktiv <dark_gray>(frei zugänglich)" to {_lore::*}
+
+        # Gewhitelistete Spieler auflisten
+        set {_wlNames::*} to projekt_wl_names({_welt})
+        if {_wlNames::*} is set:
+            add "" to {_lore::*}
+            add "<dark_gray>Gewhitelistet:" to {_lore::*}
+            set {_c} to 0
+            loop {_wlNames::*}:
+                add 1 to {_c}
+                if {_c} <= 8:
+                    add "<dark_gray>• <white>%loop-value-2%" to {_lore::*}
+            if {_c} > 8:
+                set {_rest} to {_c} - 8
+                add "<dark_gray>… und <white>%{_rest}% <dark_gray>weitere" to {_lore::*}
+
+        add "" to {_lore::*}
+        if {_admin} is true:
+            add "<gold>Klick: Projekt verwalten" to {_lore::*}
+        else:
+            add "<aqua>Klick: Projekt beitreten" to {_lore::*}
+
+        set lore of {_item} to {_lore::*}
+        set slot {_i} of {_inv} to {_item}
+        add 1 to {_g}
+        add 1 to {_i}
+
+    # ── Debug-Einträge fürs Seitensystem (/projekt pagedebug <Anzahl>) ──
+    if {_debug} > 0:
+        loop {_debug} times:
+            if {_g} > {_end}:
+                stop loop
+            set {_dNum} to loop-number
+            if {_g} < {_start}:
+                add 1 to {_g}
+                continue
+            set {_slotmap::%{_i}%} to "DEBUG"
+            set {_item} to lime stained glass pane named "<green>Debug-Projekt #%{_dNum}%"
+            set lore of {_item} to "<gray>Test-Eintrag für das Seitensystem", "<dark_gray>Eintrag %{_dNum}% von %{_debug}%", "", "<dark_gray>Deaktivieren: <white>/projekt pagedebug off"
+            set slot {_i} of {_inv} to {_item}
+            add 1 to {_g}
+            add 1 to {_i}
+
+    open {_inv} to {_p}
+
+    # ── GUI-Status NACH dem Öffnen setzen ──
+    # (das inventory-close-Event der vorherigen Seite löscht sonst die Variablen)
+    if {_admin} is true:
+        set {gui::%{_uuid}%} to "projekte_admin"
+    else:
+        set {gui::%{_uuid}%} to "projekte"
+    set {gui_page::%{_uuid}%} to {_page}
+    delete {gui_slot::%{_uuid}%::*}
+    loop {_slotmap::*}:
+        set {gui_slot::%{_uuid}%::%loop-index%} to loop-value
+
+
+on inventory click:
+    set {_uuid} to "%uuid of event-player%"
+
+    if {gui::%{_uuid}%} is not set:
+        stop
+    if {gui::%{_uuid}%} does not contain "projekte":
+        stop
+
+    cancel event
+
+    set {_p} to event-player
+    set {_slot} to index of event-slot
+
+    if event-item is not set:
+        stop
+    if event-item is air:
+        stop
+
+    set {_admin} to false
+    if {gui::%{_uuid}%} is "projekte_admin":
+        set {_admin} to true
+    set {_page} to {gui_page::%{_uuid}%}
+    if {_page} is not set:
+        set {_page} to 1
+
+    # ── Navigationsleiste (Slots 18–26) ──
+    if {_slot} is 18:
+        if event-item is arrow:
+            gui_click({_p})
+            open_projekte_gui({_p}, {_admin}, {_page} - 1)
+        stop
+    if {_slot} is 26:
+        if event-item is arrow:
+            gui_click({_p})
+            open_projekte_gui({_p}, {_admin}, {_page} + 1)
+        stop
+    if {_slot} is 22:
+        gui_click({_p})
+        close inventory of {_p}
+        delete {gui::%{_uuid}%}
+        delete {gui_slot::%{_uuid}%::*}
+        stop
+    if {_slot} >= 18:
+        stop
+
+    set {_idx} to {gui_slot::%{_uuid}%::%{_slot}%}
+
+    if {_idx} is not set:
+        stop
+
+    # ── Debug-Eintrag (Seitensystem-Test) ──
+    if "%{_idx}%" is "DEBUG":
+        actionbar({_p}, "<green>Debug-Eintrag geklickt <dark_gray>– <gray>Seite <white>%{_page}%")
+        stop
+
+    set {_projName} to {projekt.names::%{_idx}%}
+    if {_projName} is not set:
+        stop
+    set {_weltName} to {projekt.world::%{_idx}%}
+    if {_weltName} is not set:
+        stop
+
+    gui_click({_p})
+
+    # ── Admin-Modus: Verwaltungsmenü öffnen ── (bauserver.srbuilder)
+    if {_admin} is true:
+        if {_p} does not have permission "bauserver.srbuilder":
+            noperm({_p})
+            stop
+        set {admgui.page::%{_uuid}%} to {_page}
+        open_projekt_admin_menu({_p}, "%{_idx}%")
+        stop
+
+    # ── Normal: Zugangs-Checks ──
+    # Weltname aus DB ist bereits sauber (kein Namespace-Prefix)
+    if {_p} does not have permission "bauserver.admin":
+        if projektban_check("%uuid of {_p}%", {_weltName}) is true:
+            actionbar({_p}, "<red>Du bist von dieser Welt ausgeschlossen.")
+            gui_error({_p})
+            close inventory of {_p}
+            delete {gui::%{_uuid}%}
+            delete {gui_slot::%{_uuid}%::*}
+            stop
+        if projekt_wl_is_active({_weltName}) is true:
+            if projekt_is_owner("%uuid of {_p}%", {_weltName}) is false:
+                if projekt_wl_check("%uuid of {_p}%", {_weltName}) is false:
+                    actionbar({_p}, "<red>Diese Welt ist nur für freigeschaltete Spieler.")
+                    gui_error({_p})
+                    close inventory of {_p}
+                    delete {gui::%{_uuid}%}
+                    delete {gui_slot::%{_uuid}%::*}
+                    stop
+
+    # ── Safe Backup: keine Projektwelten laden/betreten ──
+    if backup_safe_deny({_p}, {_weltName}) is true:
+        gui_error({_p})
+        close inventory of {_p}
+        delete {gui::%{_uuid}%}
+        delete {gui_slot::%{_uuid}%::*}
+        stop
+
+    # ── Inventar leeren & in Projekt-Welt teleportieren ──
+    close inventory of {_p}
+    delete {gui::%{_uuid}%}
+    delete {gui_slot::%{_uuid}%::*}
+    clear_player_state({_p})
+
+    # Welt laden (lazy-load) → Namespace: projekt
+    set {_w} to loaded_world_by_clean_name({_weltName})
+    if {_w} is not set:
+        set {_w} to create_project_world({_weltName}, "normal")
+        if {_w} is not set:
+            actionbar({_p}, "<red>Fehler beim Laden der Welt!")
+            gui_error({_p})
+            stop
+    teleport {_p} to spawn location of {_w}
+    actionbar({_p}, "<gold>Projekt <yellow>%{_weltName}% <gold>betreten")
+    # Sound erst NACH dem Teleport abspielen (sonst verhallt er in der alten Welt)
+    wait 2 ticks
+    gui_teleport({_p})
+
+
+# ============================================================
+#  Admin: Projekt-Verwaltungsmenü (/projekt admin → Klick)
+#  Autoload | Teleport | Export | Löschen — mit Sicherheitsabfrage
+# ============================================================
+
+function open_projekt_admin_menu(p: player, idx: text):
+    set {_uuid} to "%uuid of {_p}%"
+    autoload_cache_reload()
+
+    set {_projName} to {projekt.names::%{_idx}%}
+    set {_welt}     to {projekt.world::%{_idx}%}
+    if {_projName} is not set:
+        prefix({_p}, "<red>Projekt nicht gefunden. Öffne die Übersicht neu.")
+        open_projekte_gui({_p}, true, 1)
+        stop
+    if {_welt} is not set:
+        prefix({_p}, "<red>Projekt-Welt nicht gefunden.")
+        open_projekte_gui({_p}, true, 1)
+        stop
+    set {_desc} to {projekt.desc::%{_idx}%}
+    if {_desc} is not set:
+        set {_desc} to ""
+    set {_icon} to {projekt.icon::%{_idx}%}
+    if {_icon} is not set:
+        set {_icon} to "map"
+
+    set {admgui.idx::%{_uuid}%}  to {_idx}
+    set {admgui.proj::%{_uuid}%} to {_projName}
+    set {admgui.welt::%{_uuid}%} to {_welt}
+
+    set {_inv} to chest inventory with 3 rows named "<red>Verwaltung: %{_projName}%"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    # ── Info-Item (Projekt-Icon) ──
+    set {_info} to icon_to_item({_icon})
+    set name of {_info} to "<green><bold>%{_projName}%"
+    delete {_infoLore::*}
+    set {_descLines::*} to wrap_lore({_desc}, "<gray>")
+    loop {_descLines::*}:
+        add loop-value to {_infoLore::*}
+    add "<dark_gray>Welt: <yellow>%{_welt}%" to {_infoLore::*}
+    add "<dark_gray>Icon: <white>%{_icon}%" to {_infoLore::*}
+    set lore of {_info} to {_infoLore::*}
+    set slot 4 of {_inv} to {_info}
+
+    # ── Autoload-Toggle ──
+    if {_p} has permission "bauserver.srbuilder":
+        set {_aktiv} to autoload_is_active({_welt})
+        if {_aktiv} is true:
+            set {_al} to lime concrete named "<green><bold>Autoload: AKTIV"
+            set lore of {_al} to "<gray>Diese Welt wird beim Serverstart", "<gray>automatisch geladen.", "", "<gray>Klick zum <red>Deaktivieren"
+        else:
+            set {_al} to red concrete named "<red><bold>Autoload: INAKTIV"
+            set lore of {_al} to "<gray>Diese Welt wird beim Serverstart", "<gray><bold>nicht</bold> geladen.", "", "<gray>Klick zum <green>Aktivieren"
+        set slot 10 of {_inv} to {_al}
+
+    # ── Welt entladen ──
+    if {_p} has permission "bauserver.srbuilder":
+        set {_unload} to minecart named "<red><bold>Welt entladen"
+        set lore of {_unload} to "<gray>Teleportiert alle Spieler auf", "<gray>dieser Welt nach <yellow>world<gray>.", "", "<gray>Danach wird die Welt entladen.", "<dark_gray>Nur mit bauserver.srbuilder"
+        set slot 11 of {_inv} to {_unload}
+
+    # ── Teleport ──
+    if {_p} has permission "bauserver.admin":
+        set {_tp} to ender pearl named "<aqua><bold>Teleportieren"
+        set lore of {_tp} to "<gray>Zur Welt <yellow>%{_welt}% <gray>teleportieren", "<dark_gray>Nur mit bauserver.admin"
+        set slot 12 of {_inv} to {_tp}
+
+    # ── Template-Push (nur wenn konfiguriert + Admin) ──
+    if {_p} has permission "bauserver.admin":
+        if {template.dir::%{_welt}%} is set:
+            set {_tpl} to lodestone named "<gold><bold>Ins Template übertragen"
+            delete {_tplLore::*}
+            add "<gray>Kopiert die Weltdaten direkt ins" to {_tplLore::*}
+            add "<gray>Template-Verzeichnis:" to {_tplLore::*}
+            set {_tplLines::*} to wrap_lore({template.dir::%{_welt}%}, "<white>")
+            loop {_tplLines::*}:
+                add loop-value to {_tplLore::*}
+            add "" to {_tplLore::*}
+            add "<red>⚠ Überschreibt das Template KOMPLETT" to {_tplLore::*}
+            add "<red>⚠ Mit Sicherheitsabfrage" to {_tplLore::*}
+            set lore of {_tpl} to {_tplLore::*}
+            set slot 13 of {_inv} to {_tpl}
+
+    # ── Export ──
+    if {_p} has permission "bauserver.admin":
+        set {_ex} to ender chest named "<gold><bold>Welt exportieren"
+        set lore of {_ex} to "<gray>Startet den Export der Welt", "<gray><yellow>%{_welt}% <gray>nach <white>exports/", "", "<red>⚠ Mit Sicherheitsabfrage", "<dark_gray>Nur mit bauserver.admin"
+        set slot 14 of {_inv} to {_ex}
+
+    # ── Whitelist-Toggle ──
+    if {_p} has permission "bauserver.srbuilder":
+        set {_wlActive} to projekt_wl_is_active({_welt})
+        if {_wlActive} is true:
+            set {_wl} to lime concrete named "<green><bold>Whitelist: AKTIV"
+            set lore of {_wl} to "<gray>Nur freigeschaltete Spieler", "<gray>können dieses Projekt betreten.", "", "<gray>Klick zum <red>Deaktivieren"
+        else:
+            set {_wl} to red concrete named "<red><bold>Whitelist: INAKTIV"
+            set lore of {_wl} to "<gray>Dieses Projekt ist aktuell", "<gray>frei zugänglich.", "", "<gray>Klick zum <green>Aktivieren"
+        set slot 15 of {_inv} to {_wl}
+
+    # ── Löschen ──
+    if {_p} has permission "bauserver.srbuilder":
+        set {_del} to tnt named "<red><bold>Projekt löschen"
+        set lore of {_del} to "<gray>Entfernt das Projekt aus der Datenbank.", "<dark_gray>Weltdaten auf dem Server bleiben erhalten.", "", "<red>⚠ Mit Sicherheitsabfrage"
+        set slot 16 of {_inv} to {_del}
+
+    # ── Zurück ──
+    set {_back} to arrow named "<yellow>◀ Zurück zur Übersicht"
+    set slot 22 of {_inv} to {_back}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid}%} to "projekt_admin_menu"
+
+# ── Sicherheitsabfrage (Löschen / Export) ──
+function open_projekt_admin_confirm(p: player, action: text):
+    set {_uuid} to "%uuid of {_p}%"
+    set {admgui.action::%{_uuid}%} to {_action}
+    set {_proj} to {admgui.proj::%{_uuid}%}
+    set {_welt} to {admgui.welt::%{_uuid}%}
+
+    if {_action} is "delete":
+        set {_inv} to chest inventory with 3 rows named "<red>Projekt wirklich löschen?"
+    else:
+        set {_inv} to chest inventory with 3 rows named "<gold>Welt wirklich exportieren?"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_frage} to oak sign named "<white><bold>%{_proj}%"
+    if {_action} is "delete":
+        set lore of {_frage} to "<gray>Projekt <red>aus der Datenbank löschen<gray>?", "", "<dark_gray>Welt: <yellow>%{_welt}%", "<dark_gray>Weltdaten bleiben erhalten."
+    else:
+        set lore of {_frage} to "<gray>Welt <gold>exportieren<gray>?", "", "<dark_gray>Welt: <yellow>%{_welt}%", "<dark_gray>Ziel: <white>exports/%{_welt}%", "<red>Nicht abbrechbar, ohne Fortschrittsanzeige!"
+    set slot 13 of {_inv} to {_frage}
+
+    if {_action} is "delete":
+        set {_ja} to lime concrete named "<green><bold>Ja, löschen"
+        set lore of {_ja} to "<gray>Projekt endgültig aus der", "<gray>Datenbank entfernen"
+    else:
+        set {_ja} to lime concrete named "<green><bold>Ja, exportieren"
+        set lore of {_ja} to "<gray>Export jetzt starten"
+    set slot 11 of {_inv} to {_ja}
+
+    set {_nein} to red concrete named "<red><bold>Abbrechen"
+    set lore of {_nein} to "<gray>Zurück zur Verwaltung"
+    set slot 15 of {_inv} to {_nein}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid}%} to "projekt_admin_confirm"
+
+
+# ── Sicherheitsabfrage: Template-Übertragung (nur bauserver.admin) ──
+function open_projekt_template_confirm(p: player):
+    set {_uuid} to "%uuid of {_p}%"
+    set {_proj}   to {admgui.proj::%{_uuid}%}
+    set {_welt}   to {admgui.welt::%{_uuid}%}
+    set {_target} to {template.dir::%{_welt}%}
+
+    set {_inv} to chest inventory with 3 rows named "<gold>Ins Template übertragen?"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_frage} to oak sign named "<white><bold>%{_proj}%"
+    delete {_lore::*}
+    add "<gray>Weltdaten <gold>ins Template übertragen<gray>?" to {_lore::*}
+    add "" to {_lore::*}
+    add "<dark_gray>Quelle:" to {_lore::*}
+    set {_srcLines::*} to wrap_lore("world/dimensions/projekt/%{_welt}%", "<white>")
+    loop {_srcLines::*}:
+        add loop-value to {_lore::*}
+    add "" to {_lore::*}
+    add "<dark_gray>Ziel:" to {_lore::*}
+    set {_targetLines::*} to wrap_lore({_target}, "<white>")
+    loop {_targetLines::*}:
+        add loop-value to {_lore::*}
+    add "" to {_lore::*}
+    add "<red>⚠ Der Inhalt des Templates wird" to {_lore::*}
+    add "<red>⚠ KOMPLETT überschrieben!" to {_lore::*}
+    set lore of {_frage} to {_lore::*}
+    set slot 13 of {_inv} to {_frage}
+
+    set {_ja} to lime concrete named "<green><bold>Ja, ins Template laden"
+    set lore of {_ja} to "<gray>Welt speichern und Daten", "<gray>ins Template kopieren"
+    set slot 11 of {_inv} to {_ja}
+
+    set {_nein} to red concrete named "<red><bold>Abbrechen"
+    set lore of {_nein} to "<gray>Zurück zur Verwaltung"
+    set slot 15 of {_inv} to {_nein}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid}%} to "projekt_template_confirm"
+
+
+# ============================================================
+#  Click-Handler — Admin-Verwaltung & Sicherheitsabfrage
+# ============================================================
+
+on inventory click:
+    set {_uuid} to "%uuid of event-player%"
+
+    # ── Verwaltungsmenü ── (bauserver.srbuilder)
+    if {gui::%{_uuid}%} is "projekt_admin_menu":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if {_p} does not have permission "bauserver.srbuilder":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+
+        set {_welt} to {admgui.welt::%{_uuid}%}
+        set {_proj} to {admgui.proj::%{_uuid}%}
+        set {_idx}  to {admgui.idx::%{_uuid}%}
+        if {_welt} is not set:
+            close inventory of {_p}
+            stop
+
+        # Autoload umschalten
+        if {_slot} is 10:
+            if {_p} does not have permission "bauserver.srbuilder":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            gui_click({_p})
+            set {_warAktiv} to autoload_is_active({_welt})
+            if {_warAktiv} is true:
+                autoload_set({_welt}, false)
+                actionbar({_p}, "<red>Autoload für <yellow>%{_welt}% <red>deaktiviert.")
+                send "[Flunar-AutoLoad] Admin %name of {_p}% hat Welt '%{_welt}%' vom Autoload entfernt." to console
+            else:
+                autoload_set({_welt}, true)
+                actionbar({_p}, "<green>Autoload für <yellow>%{_welt}% <green>aktiviert.")
+                send "[Flunar-AutoLoad] Admin %name of {_p}% hat Welt '%{_welt}%' zum Autoload hinzugefügt." to console
+            open_projekt_admin_menu({_p}, {_idx})
+            stop
+
+        # Welt entladen (SrBuilder)
+        if {_slot} is 11:
+            if {_p} does not have permission "bauserver.srbuilder":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            gui_click({_p})
+            set {_w} to loaded_world_by_clean_name({_welt})
+            if {_w} is not set:
+                actionbar({_p}, "<red>Die Welt <yellow>%{_welt}% <red>ist nicht geladen.")
+                open_projekt_admin_menu({_p}, {_idx})
+                stop
+            set {_fallback} to world "world"
+            if {_fallback} is not set:
+                actionbar({_p}, "<red>Die Welt <yellow>world <red>ist nicht geladen.")
+                open_projekt_admin_menu({_p}, {_idx})
+                stop
+            set {_moved} to 0
+            loop all players:
+                if world of loop-player is {_w}:
+                    teleport loop-player to spawn location of {_fallback}
+                    add 1 to {_moved}
+            wait 5 ticks
+            unload world {_w}
+            prefix({_p}, "<gray>Welt <green>%{_welt}% <gray>wurde entladen.")
+            if {_moved} > 0:
+                prefix({_p}, "<gray>%{_moved}% Spieler wurden nach <yellow>world <gray>teleportiert.")
+            send "[Flunar-Welt] %name of {_p}% hat Welt '%{_welt}%' über die Projekt-Admin-GUI entladen." to console
+            open_projekt_admin_menu({_p}, {_idx})
+            stop
+
+        # Teleport zur Welt (nur Admin)
+        if {_slot} is 12:
+            if {_p} does not have permission "bauserver.admin":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            if backup_safe_deny({_p}, {_welt}) is true:
+                gui_error({_p})
+                close inventory of {_p}
+                stop
+            close inventory of {_p}
+            clear_player_state({_p})
+            set {_w} to loaded_world_by_clean_name({_welt})
+            if {_w} is not set:
+                set {_w} to create_project_world({_welt}, "normal")
+            if {_w} is not set:
+                actionbar({_p}, "<red>Fehler beim Laden der Welt!")
+                gui_error({_p})
+                stop
+            teleport {_p} to spawn location of {_w}
+            actionbar({_p}, "<gold>Projekt <yellow>%{_welt}% <gold>betreten")
+            wait 2 ticks
+            gui_teleport({_p})
+            stop
+
+        # Template-Push → Sicherheitsabfrage (nur wenn konfiguriert, nur bauserver.admin)
+        if {_slot} is 13:
+            if {template.dir::%{_welt}%} is set:
+                if {_p} does not have permission "bauserver.admin":
+                    gui_error({_p})
+                    noperm({_p})
+                    stop
+                gui_click({_p})
+                open_projekt_template_confirm({_p})
+            stop
+
+        # Export → Sicherheitsabfrage (nur Admin)
+        if {_slot} is 14:
+            if {_p} does not have permission "bauserver.admin":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            gui_click({_p})
+            open_projekt_admin_confirm({_p}, "export")
+            stop
+
+        # Whitelist umschalten (SrBuilder)
+        if {_slot} is 15:
+            if {_p} does not have permission "bauserver.srbuilder":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            gui_click({_p})
+            if projekt_wl_is_active({_welt}) is true:
+                projekt_wl_set_active({_welt}, false)
+                actionbar({_p}, "<red>Whitelist für <yellow>%{_welt}% <red>deaktiviert.")
+            else:
+                projekt_wl_set_active({_welt}, true)
+                actionbar({_p}, "<green>Whitelist für <yellow>%{_welt}% <green>aktiviert.")
+                set {_fb} to world "world"
+                loop all players:
+                    if world_name_clean(name of world of loop-player) is {_welt}:
+                        if loop-player is not {_p}:
+                            if loop-player does not have permission "bauserver.admin":
+                                if projekt_wl_check("%uuid of loop-player%", {_welt}) is false:
+                                    if projekt_is_owner("%uuid of loop-player%", {_welt}) is false:
+                                        if {_fb} is set:
+                                            clear_player_state(loop-player)
+                                            teleport loop-player to spawn location of {_fb}
+                                        prefix(loop-player, "<gray>Die Welt <green>%{_welt}% <gray>ist jetzt nur noch für freigeschaltete Spieler zugänglich.")
+            open_projekt_admin_menu({_p}, {_idx})
+            stop
+
+        # Löschen → Sicherheitsabfrage
+        if {_slot} is 16:
+            if {_p} does not have permission "bauserver.srbuilder":
+                gui_error({_p})
+                noperm({_p})
+                stop
+            gui_click({_p})
+            open_projekt_admin_confirm({_p}, "delete")
+            stop
+
+        # Zurück zur Übersicht
+        if {_slot} is 22:
+            if event-item is arrow:
+                gui_click({_p})
+                set {_page} to {admgui.page::%{_uuid}%}
+                if {_page} is not set:
+                    set {_page} to 1
+                open_projekte_gui({_p}, true, {_page})
+            stop
+        stop
+
+    # ── Template-Übertragung ── (NUR bauserver.admin)
+    if {gui::%{_uuid}%} is "projekt_template_confirm":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if {_p} does not have permission "bauserver.admin":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+
+        set {_welt} to {admgui.welt::%{_uuid}%}
+        set {_idx}  to {admgui.idx::%{_uuid}%}
+        set {_target} to {template.dir::%{_welt}%}
+
+        # Abbrechen → zurück zur Verwaltung
+        if {_slot} is 15:
+            gui_cancel({_p})
+            open_projekt_admin_menu({_p}, {_idx})
+            stop
+
+        # Ja → Welt speichern & ins Template kopieren
+        if {_slot} is 11:
+            if {_target} is not set:
+                gui_error({_p})
+                prefix({_p}, "<red>Für dieses Projekt ist kein Template konfiguriert.")
+                close inventory of {_p}
+                stop
+            gui_confirm({_p})
+            close inventory of {_p}
+            send "" to {_p}
+            prefix({_p}, "<gold>Template-Übertragung gestartet!")
+            prefix({_p}, "<gray>Quelle: <white>world/dimensions/projekt/%{_welt}%")
+            prefix({_p}, "<gray>Ziel: <white>%{_target}%")
+            prefix({_p}, "<red>Der bisherige Template-Inhalt wird vollständig überschrieben.")
+            send "" to {_p}
+            send "[Flunar-Templates] %name of {_p}% überträgt '%{_welt}%' ins Template." to console
+            startTemplatePush({_welt}, {_target})
+            stop
+        stop
+
+    # ── Sicherheitsabfrage ── (bauserver.srbuilder)
+    if {gui::%{_uuid}%} is "projekt_admin_confirm":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if {_p} does not have permission "bauserver.srbuilder":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+
+        set {_action} to {admgui.action::%{_uuid}%}
+        set {_proj}   to {admgui.proj::%{_uuid}%}
+        set {_welt}   to {admgui.welt::%{_uuid}%}
+        set {_idx}    to {admgui.idx::%{_uuid}%}
+        set {_page}   to {admgui.page::%{_uuid}%}
+        if {_page} is not set:
+            set {_page} to 1
+
+        # Abbrechen → zurück zur Verwaltung
+        if {_slot} is 15:
+            gui_cancel({_p})
+            open_projekt_admin_menu({_p}, {_idx})
+            stop
+
+        # Bestätigen
+        if {_slot} is 11:
+            gui_confirm({_p})
+            if {_action} is "delete":
+                proj_db_delete({_proj})
+                prefix({_p}, "<gray>Projekt <green>%{_proj}% <gray>aus der Datenbank entfernt.")
+                prefix({_p}, "<dark_gray>Weltdaten auf dem Server bleiben erhalten.")
+                open_projekte_gui({_p}, true, {_page})
+                stop
+            if {_action} is "export":
+                set {_dir} to new File("world/dimensions/projekt/%{_welt}%")
+                if {_dir}.exists() is false:
+                    prefix({_p}, "<red>Die Welt <gray>projekt/%{_welt}% <red>existiert nicht auf der Festplatte!")
+                    open_projekt_admin_menu({_p}, {_idx})
+                    stop
+                startWorldExport("projekt/%{_welt}%", {_welt})
+                close inventory of {_p}
+                send "" to {_p}
+                prefix({_p}, "<red>Export wird gestartet!")
+                prefix({_p}, "<gray>Welt: <white>projekt/%{_welt}%")
+                prefix({_p}, "<gray>Ziel: <white>exports/%{_welt}%")
+                prefix({_p}, "<gray>Dieses ist nicht abbrechbar und ohne Fortschrittsanzeige!")
+                send "" to {_p}
+                stop
+            stop
+        stop
+
+
+on inventory close:
+    set {_uuid} to "%uuid of event-player%"
+    delete {gui::%{_uuid}%}
+    delete {gui_slot::%{_uuid}%::*}
+    delete {infogui_slot::%{_uuid}%::*}
+    delete {gui_page::%{_uuid}%}
+
+
+
+function openToolsGUI(p: player):
+    set {_gui} to chest inventory with 5 rows named "<gold><bold>Operator Items"
+    set slot (all integers from 0 to 44) of {_gui} to gray stained glass pane named " "
+
+    set slot 10 of {_gui} to barrier named "<red><bold>Barriere"
+    set slot 11 of {_gui} to light named "<yellow><bold>Lichtblöcke" with lore "<gray>Klicke für alle Helligkeitsstufen"
+    set slot 12 of {_gui} to structure void named "<light_purple><bold>Konstruktionsleere"
+    set slot 13 of {_gui} to debug stick named "<aqua><bold>Debug-Stick"
+    set slot 14 of {_gui} to structure block named "<dark_purple><bold>Konstruktionsblock"
+    set slot 15 of {_gui} to command block named "<gold><bold>Commandblöcke" with lore "<gray>Öffnet die Commandblock-Auswahl"
+    set slot 16 of {_gui} to jigsaw block named "<dark_green><bold>Jigsaw-Block"
+
+    set slot 19 of {_gui} to spawner named "<dark_red><bold>Spawner"
+    set slot 20 of {_gui} to trial spawner named "<red><bold>Trial-Spawner"
+    set slot 21 of {_gui} to vault named "<yellow><bold>Vault"
+    set slot 22 of {_gui} to piston named "<gold><bold>Ausgefahrener Piston-Kopf" with lore "<gray>Gibt einen ausgefahrenen Piston-Kopf"
+    set slot 23 of {_gui} to player head named "<aqua><bold>Spieler-Kopf"
+    set slot 24 of {_gui} to armor stand named "<white><bold>Custom Armorstand" with lore "<gray>- Mit Armen", "<gray>- Ohne Bodenplatte", "<gray>- Keine Gravitation"
+    set slot 25 of {_gui} to minecart named "<gray><bold>Minecarts" with lore "<gray>Öffnet die Minecart-Auswahl"
+
+    set slot 28 of {_gui} to item frame named "<yellow><bold>Unsichtbarer Itemframe"
+    set slot 29 of {_gui} to light gray concrete named "<gray><bold>Builder-Block"
+    set slot 30 of {_gui} to bedrock named "<dark_gray><bold>Bedrock"
+    set slot 31 of {_gui} to reinforced deepslate named "<dark_gray><bold>Verstärkter Tiefenschiefer"
+    set slot 32 of {_gui} to end portal frame named "<dark_purple><bold>Endportalrahmen"
+    set slot 33 of {_gui} to sculk sensor named "<aqua><bold>Sculk-Sensor"
+    set slot 34 of {_gui} to calibrated sculk sensor named "<aqua><bold>Kalibrierter Sculk-Sensor"
+
+    open {_gui} to {_p}
+
+function openLightGUI(p: player):
+    set {_gui} to chest inventory with 2 rows named "<yellow><bold>Licht-Stufen"
+    set slot (all integers from 0 to 17) of {_gui} to gray stained glass pane named " "
+
+    loop 16 times:
+        set {_level} to loop-number - 1
+        set {_item} to light named "<yellow><bold>Licht-Level <white>%{_level}%"
+        set lore of {_item} to "<dark_gray>Level: %{_level}%"
+        set {_item} to {_item} with nbt compound from "{block_state:{level:""%{_level}%""}}"
+        set slot {_level} of {_gui} to {_item}
+
+    set slot 17 of {_gui} to arrow named "<gray>Zurück"
+    open {_gui} to {_p}
+
+function openCommandBlockGUI(p: player):
+    set {_gui} to chest inventory with 3 rows named "<gold><bold>Commandblock-Items"
+    set slot (all integers from 0 to 26) of {_gui} to gray stained glass pane named " "
+
+    set slot 10 of {_gui} to command block named "<gold><bold>Command-Block"
+    set slot 12 of {_gui} to chain command block named "<green><bold>Ketten-CMD-Block"
+    set slot 14 of {_gui} to repeating command block named "<blue><bold>Repeat-CMD-Block"
+    set slot 16 of {_gui} to command block minecart named "<gold><bold>Minecart CMD-Block"
+    set slot 22 of {_gui} to arrow named "<gray>Zurück"
+    open {_gui} to {_p}
+
+function openMinecartGUI(p: player):
+    set {_gui} to chest inventory with 3 rows named "<gray><bold>Minecart-Items"
+    set slot (all integers from 0 to 26) of {_gui} to gray stained glass pane named " "
+
+    set slot 10 of {_gui} to minecart named "<gray><bold>Lore" with lore "<gray>Minecart ohne Gravitation", "<gray>Bestmöglich gegen Anschubsen gesichert"
+    set slot 11 of {_gui} to chest minecart named "<yellow><bold>Truhen-Lore"
+    set slot 12 of {_gui} to furnace minecart named "<dark_gray><bold>Ofen-Lore"
+    set slot 13 of {_gui} to minecart with hopper named "<green><bold>Trichter-Lore"
+    set slot 14 of {_gui} to minecart with tnt named "<red><bold>TNT-Lore"
+    set slot 15 of {_gui} to command block minecart named "<gold><bold>Commandblock-Lore"
+    set slot 22 of {_gui} to arrow named "<gray>Zurück"
+    open {_gui} to {_p}
+
+on inventory click:
+    if unformatted name of event-inventory contains "Operator Items":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if event-item is gray stained glass pane:
+            stop
+
+        if event-item is light:
+            gui_click(player)
+            openLightGUI(player)
+            stop
+
+        if event-item is command block:
+            if unformatted name of event-item contains "Commandblöcke":
+                gui_click(player)
+                openCommandBlockGUI(player)
+                stop
+
+        if event-item is minecart:
+            if unformatted name of event-item contains "Minecarts":
+                gui_click(player)
+                openMinecartGUI(player)
+                stop
+
+        if unformatted name of event-item contains "Ausgefahrener Piston-Kopf":
+            gui_click(player)
+            execute console command "give %player% minecraft:piston_head[block_state={type:""normal""}] 1"
+            actionbar(player, "<gray>Du hast einen <gold>ausgefahrenen Piston-Kopf <gray>erhalten.")
+            stop
+
+        if unformatted name of event-item contains "Custom Armorstand":
+            gui_click(player)
+            execute console command "give %player% armor_stand[entity_data={id:""minecraft:armor_stand"",ShowArms:1b,NoBasePlate:1b,NoGravity:1b}] 1"
+            actionbar(player, "<gray>Du hast einen <white>Armorstand ohne Gravitation <gray>erhalten.")
+            stop
+
+        if unformatted name of event-item contains "Unsichtbarer Itemframe":
+            gui_click(player)
+            execute console command "give %player% item_frame[entity_data={id:""minecraft:item_frame"",Invisible:1b}] 1"
+            actionbar(player, "<gray>Du hast einen <yellow>unsichtbaren Itemframe <gray>erhalten.")
+            stop
+
+        gui_click(player)
+        give event-item to player
+        actionbar(player, "<gray>Du hast <green>%name of event-item% <gray>erhalten.")
+        stop
+
+    if unformatted name of event-inventory contains "Licht-Stufen":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+
+        if event-item is arrow:
+            gui_nav(player)
+            openToolsGUI(player)
+            stop
+
+        if event-item is light:
+            gui_click(player)
+            give event-item to player
+            set {_l} to uncolored line 1 of lore of event-item
+            replace all "Level: " and " " with "" in {_l}
+            actionbar(player, "<gray>Du hast Licht-Level <yellow>%{_l}% <gray>erhalten.")
+            stop
+
+    if unformatted name of event-inventory contains "Commandblock-Items":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if event-item is gray stained glass pane:
+            stop
+        if event-item is arrow:
+            gui_nav(player)
+            openToolsGUI(player)
+            stop
+        gui_click(player)
+        give event-item to player
+        actionbar(player, "<gray>Du hast <green>%name of event-item% <gray>erhalten.")
+        stop
+
+    if unformatted name of event-inventory contains "Minecart-Items":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if event-item is gray stained glass pane:
+            stop
+        if event-item is arrow:
+            gui_nav(player)
+            openToolsGUI(player)
+            stop
+
+        if unformatted name of event-item is "Lore":
+            gui_click(player)
+            execute console command "give %player% minecart[entity_data={id:""minecraft:minecart"",NoGravity:1b,Invulnerable:1b}] 1"
+            actionbar(player, "<gray>Du hast eine <white>fixierte Lore <gray>erhalten.")
+            stop
+
+        gui_click(player)
+        give event-item to player
+        actionbar(player, "<gray>Du hast <green>%name of event-item% <gray>erhalten.")
+        stop
+
+
+function open_autoload_gui(p: player):
+    proj_cache_reload()
+    autoload_cache_reload()
+    set {_uuid} to "%uuid of {_p}%"
+
+    delete {autoload_gui_slot::%{_uuid}%::*}
+    set {gui::%{_uuid}%} to "autoload"
+
+    set {_rows} to 6
+    set {_inv} to chest inventory with 6 rows named "<gold>World-Autoload Einstellungen"
+
+    # Hintergrund-Füller
+    set slot (all integers from 45 to 53) of {_inv} to gray stained glass pane named " "
+
+    # Schließen-Button
+    set {_close} to barrier named "<red><bold>Schließen"
+    set lore of {_close} to "<gray>Klick zum Schließen"
+    set slot 49 of {_inv} to {_close}
+
+    set {_i} to 0
+    loop {projekt.names::*}:
+        if {_i} >= 45:
+            stop loop
+        set {_cacheIdx} to loop-index
+        set {_weltName} to {projekt.world::%{_cacheIdx}%}
+        set {_projName} to {projekt.names::%{_cacheIdx}%}
+        set {_desc}     to {projekt.desc::%{_cacheIdx}%}
+        if {_weltName} is not set:
+            continue
+        if {_projName} is not set:
+            continue
+        if {_desc} is not set:
+            set {_desc} to ""
+
+        set {autoload_gui_slot::%{_uuid}%::%{_i}%} to {_weltName}
+
+        set {_aktiv} to autoload_is_active({_weltName})
+
+        if {_aktiv} is true:
+            set {_item} to lime concrete named "<green><bold>%{_projName}%"
+            set lore of {_item} to "<gray>%{_desc}%", "<dark_gray>Welt: <yellow>%{_weltName}%", "", "<green>✔ Autoload: <bold>AKTIV</bold>", "<gray>Klick zum Deaktivieren"
+        else:
+            set {_item} to red concrete named "<red><bold>%{_projName}%"
+            set lore of {_item} to "<gray>%{_desc}%", "<dark_gray>Welt: <yellow>%{_weltName}%", "", "<red>✘ Autoload: <bold>INAKTIV</bold>", "<gray>Klick zum Aktivieren"
+
+        set slot {_i} of {_inv} to {_item}
+        add 1 to {_i}
+
+    open {_inv} to {_p}
+
+
+# ============================================================
+#  Click-Handler — Autoload GUI
+# ============================================================
+
+on inventory click:
+    set {_uuid} to "%uuid of event-player%"
+    if {gui::%{_uuid}%} is not "autoload":
+        stop
+
+    cancel event
+
+    set {_p} to event-player
+    set {_slot} to index of event-slot
+
+    if event-item is not set:
+        stop
+    if event-item is air:
+        stop
+
+    # Schließen-Button
+    if {_slot} is 49:
+        gui_click({_p})
+        close inventory of {_p}
+        delete {gui::%{_uuid}%}
+        delete {autoload_gui_slot::%{_uuid}%::*}
+        stop
+
+    # Hintergrund-Filler (Slots 45–53, außer 49) ignorieren
+    if {_slot} >= 45:
+        stop
+
+    set {_weltName} to {autoload_gui_slot::%{_uuid}%::%{_slot}%}
+    if {_weltName} is not set:
+        stop
+
+    gui_click({_p})
+
+    # Toggle: aktiv ↔ inaktiv
+    set {_warAktiv} to autoload_is_active({_weltName})
+
+    if {_warAktiv} is true:
+        autoload_set({_weltName}, false)
+        actionbar({_p}, "<red>Autoload für <yellow>%{_weltName}% <red>deaktiviert.")
+        send "[Flunar-AutoLoad] Admin %name of {_p}% hat Welt '%{_weltName}%' vom Autoload entfernt." to console
+    else:
+        autoload_set({_weltName}, true)
+        actionbar({_p}, "<green>Autoload für <yellow>%{_weltName}% <green>aktiviert.")
+        send "[Flunar-AutoLoad] Admin %name of {_p}% hat Welt '%{_weltName}%' zum Autoload hinzugefügt." to console
+
+    # GUI neu laden, damit Lore aktualisiert wird
+    open_autoload_gui({_p})
+
+
+# ============================================================
+#  Projekt-Info GUI (/projekt info)
+#  welt = ""  →  Infos ALLER Projekte anzeigen (-all)
+#  Permission: bauserver.builder (bereits durch /projekt geprüft)
+# ============================================================
+
+# ── UUID in Spielernamen umwandeln (created_by speichert die UUID) ──
+function projinfo_name_von_uuid(u: text) :: text:
+    # Sieht der Wert nicht nach einer UUID aus, ist es schon ein Name
+    if {_u} does not contain "-":
+        return {_u}
+    set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_u}))
+    set {_n} to {_op}.getName()
+    if {_n} is not set:
+        return "Unbekannt"
+    return "%{_n}%"
+
+# ── Ersteller der Infos nachschlagen ──
+# created_by steht in der DB (projekt_infos), wird von projinfo_list
+# aber nicht mitgeliefert — daher eine eigene Zuordnungs-Abfrage.
+# Rückgabe-Format je Eintrag: "id;;name"
+function projinfo_creator_map(welt: text) :: texts:
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return {_list::*}
+    if {_welt} is "":
+        set {_ps} to {_c}.prepareStatement("SELECT id, created_by FROM projekt_infos")
+    else:
+        set {_w} to db_clean_worldname({_welt})
+        set {_ps} to {_c}.prepareStatement("SELECT id, created_by FROM projekt_infos WHERE LOWER(world) = LOWER(?)")
+        {_ps}.setString(1, {_w})
+    set {_rs} to {_ps}.executeQuery()
+    while {_rs}.next():
+        set {_id} to {_rs}.getInt("id")
+        set {_by} to {_rs}.getString("created_by")
+        if {_by} is not set:
+            set {_by} to "?"
+        else:
+            set {_by} to projinfo_name_von_uuid({_by})
+        add "%{_id}%;;%{_by}%" to {_list::*}
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    return {_list::*}
+
+function projinfo_creator_by_id(id: text) :: text:
+    set {_idn} to {_id} parsed as number
+    if {_idn} is not set:
+        return ""
+    set {_c} to db_conn()
+    if {_c} is not set:
+        return ""
+    set {_ps} to {_c}.prepareStatement("SELECT created_by FROM projekt_infos WHERE id = ?")
+    {_ps}.setInt(1, {_idn})
+    set {_rs} to {_ps}.executeQuery()
+    set {_by} to ""
+    if {_rs}.next() is true:
+        set {_by} to {_rs}.getString("created_by")
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+    if {_by} is not set:
+        return ""
+    if {_by} is "":
+        return ""
+    return projinfo_name_von_uuid({_by})
+
+
+function open_projektinfo_gui(p: player, welt: text):
+    set {_uuid} to "%uuid of {_p}%"
+
+    if {_welt} is "":
+        set {_inv} to chest inventory with 6 rows named "<dark_green>Projekt-Infos <dark_gray>(Alle Projekte)"
+    else:
+        set {_inv} to chest inventory with 6 rows named "<dark_green>Projekt-Infos <dark_gray>(%{_welt}%)"
+
+    # Hintergrund unten + Schließen-Button
+    set slot (all integers from 45 to 53) of {_inv} to gray stained glass pane named " "
+    set {_close} to barrier named "<red><bold>Schließen"
+    set lore of {_close} to "<gray>Klick zum Schließen"
+    set slot 49 of {_inv} to {_close}
+
+    set {_infos::*} to projinfo_list({_welt})
+
+    # ── Welt-Ansicht: Infos nach Entfernung zum Spieler sortieren ──
+    # Nächste Baustelle zuerst, weiter entfernte weiter hinten.
+    # Infos ohne gespeicherte Position landen ganz am Ende.
+    # (Bei -all / {_welt} = "" bleibt die normale Reihenfolge aus der DB.)
+    if {_welt} is not "":
+        if {_infos::*} is set:
+            set {_px} to x-coordinate of {_p}
+            set {_py} to y-coordinate of {_p}
+            set {_pz} to z-coordinate of {_p}
+            set {_n} to 0
+            loop {_infos::*}:
+                add 1 to {_n}
+                set {_sp::*} to loop-value split at ";;"
+                if {_sp::5} is "-":
+                    # Keine Position gespeichert → ganz nach hinten
+                    set {_dist} to 999999999
+                else:
+                    set {_sdx} to ({_sp::5} parsed as number) - {_px}
+                    set {_sdy} to ({_sp::6} parsed as number) - {_py}
+                    set {_sdz} to ({_sp::7} parsed as number) - {_pz}
+                    set {_dist} to sqrt(({_sdx} * {_sdx}) + ({_sdy} * {_sdy}) + ({_sdz} * {_sdz}))
+                # Sortier-Schlüssel: Distanz (2 Nachkommastellen) mit führenden
+                # Nullen, damit die alphabetische Sortierung numerisch stimmt
+                set {_key} to "%round({_dist} * 100)%"
+                while length of {_key} < 12:
+                    set {_key} to "0%{_key}%"
+                set {_npad} to "%{_n}%"
+                while length of {_npad} < 4:
+                    set {_npad} to "0%{_npad}%"
+                set {_sortiert::%{_key}%-%{_npad}%} to loop-value
+            delete {_infos::*}
+            loop sorted indices of {_sortiert::*}:
+                add {_sortiert::%loop-value%} to {_infos::*}
+
+    # Ersteller-Zuordnung laden (eine Abfrage für alle Infos)
+    set {_creators::*} to projinfo_creator_map({_welt})
+    loop {_creators::*}:
+        set {_cp::*} to loop-value split at ";;"
+        set {_ersteller::%{_cp::1}%} to {_cp::2}
+
+    if {_infos::*} is not set:
+        set {_leer} to paper named "<gray>Keine Infos vorhanden"
+        if {_welt} is "":
+            set lore of {_leer} to "<dark_gray>Es wurden noch keine Projekt-Infos angelegt.", "", "<gray>Hinzufügen mit:", "<green>/projekt info add <Name> <Beschreibung>"
+        else:
+            set lore of {_leer} to "<dark_gray>Für dieses Projekt gibt es noch keine Infos.", "", "<gray>Hinzufügen mit:", "<green>/projekt info add <Name> <Beschreibung>"
+        set slot 22 of {_inv} to {_leer}
+    else:
+        set {_i} to 0
+        loop {_infos::*}:
+            if {_i} >= 45:
+                stop loop
+            set {_parts::*} to loop-value split at ";;"
+            set {_id}    to {_parts::1}
+            set {_name}  to {_parts::2}
+            set {_beschr} to {_parts::3}
+            set {_pwelt} to {_parts::4}
+            set {_x}     to {_parts::5}
+            set {_y}     to {_parts::6}
+            set {_z}     to {_parts::7}
+
+            set {_slotmap::%{_i}%} to loop-value
+
+            set {_item} to oak sign named "<green><bold>%{_name}%"
+            delete {_lore::*}
+            set {_descLines::*} to wrap_lore({_beschr}, "<gray>")
+            loop {_descLines::*}:
+                add loop-value-2 to {_lore::*}
+            add "" to {_lore::*}
+            add "<dark_gray>Projekt: <yellow>%{_pwelt}%" to {_lore::*}
+            add "<dark_gray>Info-ID: <white>#%{_id}%" to {_lore::*}
+            if {_ersteller::%{_id}%} is set:
+                add "<dark_gray>Erstellt von: <white>%{_ersteller::%{_id}%}%" to {_lore::*}
+            if {_x} is not "-":
+                set {_dx} to round({_x} parsed as number)
+                set {_dy} to round({_y} parsed as number)
+                set {_dz} to round({_z} parsed as number)
+                add "<dark_gray>Position: <white>%{_dx}%<dark_gray>, <white>%{_dy}%<dark_gray>, <white>%{_dz}%" to {_lore::*}
+                # Entfernung nur in der Welt-Ansicht (Spieler steht in dieser Welt)
+                if {_welt} is not "":
+                    set {_edx} to ({_x} parsed as number) - {_px}
+                    set {_edy} to ({_y} parsed as number) - {_py}
+                    set {_edz} to ({_z} parsed as number) - {_pz}
+                    set {_eblocks} to round(sqrt(({_edx} * {_edx}) + ({_edy} * {_edy}) + ({_edz} * {_edz})))
+                    add "<dark_gray>Entfernung: <aqua>%{_eblocks}% Blöcke" to {_lore::*}
+            else:
+                add "<dark_gray>Position: <gray>nicht gespeichert" to {_lore::*}
+            add "" to {_lore::*}
+            add "<aqua>Klick: Optionen öffnen <dark_gray>(Teleport / Löschen)" to {_lore::*}
+            set lore of {_item} to {_lore::*}
+
+            set slot {_i} of {_inv} to {_item}
+            add 1 to {_i}
+
+    open {_inv} to {_p}
+
+    # ── GUI-Status NACH dem Öffnen setzen (siehe Kommentar bei open_projekte_gui) ──
+    set {gui::%{_uuid}%} to "projekt_info"
+    set {infogui.filter::%{_uuid}%} to {_welt}
+    delete {infogui_slot::%{_uuid}%::*}
+    loop {_slotmap::*}:
+        set {infogui_slot::%{_uuid}%::%loop-index%} to loop-value
+
+
+# ── Detail-Menü einer Info: Teleport / Löschen / Zurück ──
+function open_projektinfo_detail_gui(p: player, data: text):
+    set {_uuid} to "%uuid of {_p}%"
+    set {_parts::*} to {_data} split at ";;"
+    set {_id}     to {_parts::1}
+    set {_name}   to {_parts::2}
+    set {_beschr} to {_parts::3}
+    set {_pwelt}  to {_parts::4}
+    set {_x}      to {_parts::5}
+    set {_y}      to {_parts::6}
+    set {_z}      to {_parts::7}
+
+    set {_inv} to chest inventory with 3 rows named "<dark_green>Info: %{_name}%"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    # ── Info-Anzeige oben ──
+    set {_info} to oak sign named "<green><bold>%{_name}%"
+    delete {_lore::*}
+    set {_descLines::*} to wrap_lore({_beschr}, "<gray>")
+    loop {_descLines::*}:
+        add loop-value to {_lore::*}
+    add "" to {_lore::*}
+    add "<dark_gray>Projekt: <yellow>%{_pwelt}%" to {_lore::*}
+    add "<dark_gray>Info-ID: <white>#%{_id}%" to {_lore::*}
+    set {_by} to projinfo_creator_by_id({_id})
+    if {_by} is not "":
+        add "<dark_gray>Erstellt von: <white>%{_by}%" to {_lore::*}
+    if {_x} is not "-":
+        set {_dx} to round({_x} parsed as number)
+        set {_dy} to round({_y} parsed as number)
+        set {_dz} to round({_z} parsed as number)
+        add "<dark_gray>Position: <white>%{_dx}%<dark_gray>, <white>%{_dy}%<dark_gray>, <white>%{_dz}%" to {_lore::*}
+    else:
+        add "<dark_gray>Position: <gray>nicht gespeichert" to {_lore::*}
+    set lore of {_info} to {_lore::*}
+    set slot 4 of {_inv} to {_info}
+
+    # ── Teleport ──
+    if {_x} is not "-":
+        set {_tp} to ender pearl named "<aqua><bold>Teleportieren"
+        set lore of {_tp} to "<gray>Zur gespeicherten Position", "<gray>auf <yellow>%{_pwelt}% <gray>teleportieren"
+        set slot 11 of {_inv} to {_tp}
+    else:
+        set {_tp} to gray dye named "<gray>Kein Teleport möglich"
+        set lore of {_tp} to "<dark_gray>Für diese Info wurde keine", "<dark_gray>Position gespeichert."
+        set slot 11 of {_inv} to {_tp}
+
+    # ── Löschen ──
+    set {_del} to tnt named "<red><bold>Info löschen"
+    set lore of {_del} to "<gray>Entfernt die Info aus der Datenbank.", "", "<red>⚠ Mit Sicherheitsabfrage"
+    set slot 15 of {_inv} to {_del}
+
+    # ── Zurück ──
+    set {_back} to arrow named "<yellow>◀ Zurück zur Übersicht"
+    set slot 22 of {_inv} to {_back}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid}%} to "projekt_info_detail"
+    set {infogui.sel::%{_uuid}%} to {_data}
+
+
+# ── Lösch-Bestätigung ──
+function open_projektinfo_delete_gui(p: player, id: text, name: text):
+    set {_uuid} to "%uuid of {_p}%"
+    set {infogui.del::%{_uuid}%} to {_id}
+
+    set {_inv} to chest inventory with 3 rows named "<red>Info löschen?"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_frage} to oak sign named "<white><bold>%{_name}%"
+    set lore of {_frage} to "<gray>Soll diese Info wirklich", "<gray>gelöscht werden?", "", "<dark_gray>Info-ID: <white>#%{_id}%"
+    set slot 13 of {_inv} to {_frage}
+
+    set {_ja} to lime concrete named "<green><bold>Ja, löschen"
+    set lore of {_ja} to "<gray>Info endgültig aus der", "<gray>Datenbank entfernen"
+    set slot 11 of {_inv} to {_ja}
+
+    set {_nein} to red concrete named "<red><bold>Abbrechen"
+    set lore of {_nein} to "<gray>Zurück zur Übersicht"
+    set slot 15 of {_inv} to {_nein}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid}%} to "projekt_info_del"
+
+
+# ============================================================
+#  Click-Handler — Projekt-Info GUIs
+# ============================================================
+
+on inventory click:
+    set {_uuid} to "%uuid of event-player%"
+
+    # ── Übersicht ──
+    if {gui::%{_uuid}%} is "projekt_info":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+
+        # Schließen-Button
+        if {_slot} is 49:
+            gui_click({_p})
+            close inventory of {_p}
+            delete {gui::%{_uuid}%}
+            delete {infogui_slot::%{_uuid}%::*}
+            stop
+        # Hintergrund (Slots 45–53) ignorieren
+        if {_slot} >= 45:
+            stop
+
+        set {_data} to {infogui_slot::%{_uuid}%::%{_slot}%}
+        if {_data} is not set:
+            stop
+        gui_click({_p})
+        open_projektinfo_detail_gui({_p}, {_data})
+        stop
+
+    # ── Detail-Menü ──
+    if {gui::%{_uuid}%} is "projekt_info_detail":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+
+        set {_data} to {infogui.sel::%{_uuid}%}
+        if {_data} is not set:
+            close inventory of {_p}
+            stop
+        set {_parts::*} to {_data} split at ";;"
+        set {_filter} to {infogui.filter::%{_uuid}%}
+        if {_filter} is not set:
+            set {_filter} to ""
+
+        # Teleport zur gespeicherten Position
+        if {_slot} is 11:
+            if event-item is not ender pearl:
+                stop
+            set {_pwelt} to {_parts::4}
+            set {_x} to {_parts::5} parsed as number
+            set {_y} to {_parts::6} parsed as number
+            set {_z} to {_parts::7} parsed as number
+            set {_yaw} to {_parts::8} parsed as number
+            set {_pitch} to {_parts::9} parsed as number
+            if {_x} is not set:
+                stop
+
+            # Zugangs-Checks wie beim Projekt-Beitritt
+            if {_p} does not have permission "bauserver.admin":
+                if projektban_check("%uuid of {_p}%", {_pwelt}) is true:
+                    actionbar({_p}, "<red>Du bist von dieser Welt ausgeschlossen.")
+                    gui_error({_p})
+                    close inventory of {_p}
+                    stop
+                if projekt_wl_is_active({_pwelt}) is true:
+                    if projekt_is_owner("%uuid of {_p}%", {_pwelt}) is false:
+                        if projekt_wl_check("%uuid of {_p}%", {_pwelt}) is false:
+                            actionbar({_p}, "<red>Diese Welt ist nur für freigeschaltete Spieler.")
+                            gui_error({_p})
+                            close inventory of {_p}
+                            stop
+
+            if backup_safe_deny({_p}, {_pwelt}) is true:
+                gui_error({_p})
+                close inventory of {_p}
+                stop
+
+            close inventory of {_p}
+
+            # Welt laden (lazy-load)
+            set {_w} to loaded_world_by_clean_name({_pwelt})
+            if {_w} is not set:
+                set {_w} to create_project_world({_pwelt}, "normal")
+            if {_w} is not set:
+                actionbar({_p}, "<red>Fehler beim Laden der Welt!")
+                gui_error({_p})
+                stop
+
+            # Beim Weltwechsel Inventar zurücksetzen (wie beim Projekt-Beitritt)
+            if world of {_p} is not {_w}:
+                clear_player_state({_p})
+
+            set {_loc} to location({_x}, {_y}, {_z}, {_w}, {_yaw}, {_pitch})
+            teleport {_p} to {_loc}
+            actionbar({_p}, "<gold>Teleportiert zu <yellow>%{_parts::2}% <dark_gray>(%{_pwelt}%)")
+            wait 2 ticks
+            gui_teleport({_p})
+            stop
+
+        # Löschen → Sicherheitsabfrage
+        if {_slot} is 15:
+            gui_click({_p})
+            open_projektinfo_delete_gui({_p}, {_parts::1}, {_parts::2})
+            stop
+
+        # Zurück zur Übersicht
+        if {_slot} is 22:
+            if event-item is arrow:
+                gui_click({_p})
+                open_projektinfo_gui({_p}, {_filter})
+            stop
+        stop
+
+    # ── Lösch-Bestätigung ──
+    if {gui::%{_uuid}%} is "projekt_info_del":
+        cancel event
+        set {_p} to event-player
+        set {_slot} to index of event-slot
+
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+
+        set {_filter} to {infogui.filter::%{_uuid}%}
+        if {_filter} is not set:
+            set {_filter} to ""
+
+        # Ja → löschen
+        if {_slot} is 11:
+            gui_confirm({_p})
+            set {_id} to {infogui.del::%{_uuid}%} parsed as number
+            if {_id} is set:
+                projinfo_delete({_id})
+                prefix({_p}, "<gray>Projekt-Info <white>#%{_id}% <gray>wurde <red>gelöscht<gray>.")
+            delete {infogui.del::%{_uuid}%}
+            delete {infogui.sel::%{_uuid}%}
+            open_projektinfo_gui({_p}, {_filter})
+            stop
+
+        # Abbrechen → zurück ins Detail-Menü
+        if {_slot} is 15:
+            gui_cancel({_p})
+            delete {infogui.del::%{_uuid}%}
+            if {infogui.sel::%{_uuid}%} is set:
+                open_projektinfo_detail_gui({_p}, {infogui.sel::%{_uuid}%})
+            else:
+                open_projektinfo_gui({_p}, {_filter})
+            stop

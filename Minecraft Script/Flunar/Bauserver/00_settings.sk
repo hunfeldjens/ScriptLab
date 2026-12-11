@@ -1,0 +1,170 @@
+# ============================================================
+#  settings.sk — Zentrale Konfiguration
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  Alle Nachrichten einheitlich in MiniMessage
+# ============================================================
+
+on load:
+
+    # ── MiniMessage-Prefix ──
+    set {server_title}  to "<bold><gradient:#1FADFF:#ABE0FF>Flunar</gradient></bold>"
+    set {server_prefix} to "<bold><gradient:#1FADFF:#ABE0FF>Flunar</gradient></bold> <white><bold>»</bold></white>"
+
+    # ── Einheitliche Nachrichten (MiniMessage) ──
+    set {msg.no_perm}      to "<gray>Leider kennen wir diesen Befehl nicht."
+    set {msg.not_online}   to "<red>Dieser Spieler ist nicht online."
+    set {msg.only_ingame}  to "<red>Dieser Befehl ist nur ingame verfügbar."
+    set {msg.invalid_args} to "<gray>Bitte überprüfe deine Argumente."
+
+    # ── Spawn ──
+    set {spawn.x}     to -49.5
+    set {spawn.y}     to 84
+    set {spawn.z}     to -49.5
+    set {spawn.yaw}   to 0
+    set {spawn.pitch} to 0
+
+    # ── Datenbank ──
+    set {db.host} to "jdbc:mysql://127.0.0.1:3306/example_database"
+    set {db.user} to "example_user"
+    set {db.pass} to "CHANGE_ME"
+
+    # ── Ban-Gründe ──
+    set {ban_reason::1}  to "Chat-Verhalten"
+    set {ban_reason::2}  to "Unerlaubte Clientmods"
+    set {ban_reason::3}  to "Server-Missbrauch"
+    set {ban_reason::4}  to "Spam / Fluchen"
+    set {ban_reason::5}  to "Beleidigung / Respektlosigkeit"
+    set {ban_reason::6}  to "Werbung"
+    set {ban_reason::7}  to "Griefing"
+    set {ban_reason::8}  to "Bugusing / Exploits"
+    set {ban_reason::9}  to "Rassismus / Hassrede"
+    set {ban_reason::10} to "Umgehung von Strafen"
+
+    send "[Flunar] Konfiguration geladen." to console
+
+
+# ── Helper-Funktionen (MiniMessage-basiert) ──
+
+function prefix(p: player, msg: text):
+    send "%{server_prefix}% %{_msg}%" to {_p}
+
+function prefix_sender(s: command sender, msg: text):
+    send "%{server_prefix}% %{_msg}%" to {_s}
+
+function prefix_all(msg: text):
+    broadcast "%{server_prefix}% %{_msg}%"
+
+function actionbar(p: player, msg: text):
+    send action bar "%{_msg}%" to {_p}
+
+function actionbar_all(msg: text):
+    loop all players:
+        send action bar "%{_msg}%" to loop-player
+
+function noperm(p: player):
+    prefix({_p}, {msg.no_perm})
+
+function ban_reasonById(id: number) :: text:
+    set {_r} to {ban_reason::%{_id}%}
+    if {_r} is not set:
+        return ""
+    return "%{_r}%"
+
+
+# ============================================================
+#  GUI-Sounds (zentrale Lautstärken/Pitches — hier anpassen)
+# ============================================================
+
+# GUI öffnen (nur beim ersten Öffnen per Befehl, nicht bei Seitenwechseln)
+function gui_open(p: player):
+    play sound "block.barrel.open" with volume 0.5 and pitch 1.3 to {_p}
+
+# Einmaliger Aktions-Klick (Item anklicken, Button drücken)
+function gui_click(p: player):
+    play sound "ui.button.click" with volume 0.5 to {_p}
+
+# Bestätigen in Sicherheitsabfragen
+function gui_confirm(p: player):
+    play sound "entity.experience_orb.pickup" with volume 0.8 and pitch 1.2 to {_p}
+
+# Abbrechen in Sicherheitsabfragen
+function gui_cancel(p: player):
+    play sound "entity.villager.no" with volume 0.8 to {_p}
+
+# Teleport (Projekt beitreten, Info-Teleport) — immer 2 Ticks NACH dem TP aufrufen
+function gui_teleport(p: player):
+    play sound "entity.allay.ambient_without_item" with volume 0.9 to {_p}
+
+# Fehler / Aktion nicht möglich
+function gui_error(p: player):
+    play sound "block.trial_spawner.close_shutter" with volume 0.8 to {_p}
+
+# Seiten-Navigation (Blättern in GUIs, z.B. Onlinezeit-Statistik)
+function gui_nav(p: player):
+    play sound "item.book.page_turn" with volume 0.6 to {_p}
+
+# Feature/Option aktiviert (heller Pling)
+function gui_toggle_on(p: player):
+    play sound "block.note_block.pling" with volume 0.7 and pitch 1.6 to {_p}
+
+# Feature/Option deaktiviert (tiefer Pling)
+function gui_toggle_off(p: player):
+    play sound "block.note_block.pling" with volume 0.7 and pitch 0.6 to {_p}
+
+
+# ============================================================
+#  Template-Zuordnung für Projekt-Welten
+#  Weltname (kleingeschrieben) → Template-Verzeichnis.
+#  Der Template-Push in der /projekt admin GUI leert das Ziel
+#  KOMPLETT und kopiert die Daten aus
+#      /home/example/Bauserver/world/dimensions/projekt/<weltname>
+#  dorthin. Nur mit Permission bauserver.admin.
+#  Neue Projekte nach dem Muster ergänzen + /sk reload.
+# ============================================================
+on load:
+    delete {template.dir::*}
+
+    # ── Lobby ──
+    set {template.dir::lobby} to "/home/example/simplecloud/templates/Lobby/world/dimensions/minecraft/overworld"
+
+    # ── Weitere Projekte (Beispiele, einkommentieren & anpassen) ──
+    # set {template.dir::citybuild} to "/home/example/simplecloud/templates/CityBuild/world/dimensions/minecraft/overworld"
+
+    send "[Flunar-Templates] %amount of {template.dir::*}% Template-Zuordnung(en) geladen." to console
+
+
+# ============================================================
+#  Feature-Gamerules pro Welt
+#  Wird vom Listener beim Laden einer Welt aufgerufen
+#  (feature_apply_world({_rulesworld}) in der 04_listener.sk)
+#  und wendet die Feature-Toggles aus {feature::*} an.
+# ============================================================
+
+# ── Gamerule-gebundene Features auf eine Welt anwenden ──
+function feature_apply_world(w: world):
+    if {feature::daynight} is true:
+        set the gamerule advance_time of {_w} to true
+    else:
+        set the gamerule advance_time of {_w} to false
+        set time of {_w} to 12:00
+    if {feature::weather} is true:
+        set the gamerule advance_weather of {_w} to true
+    else:
+        set the gamerule advance_weather of {_w} to false
+    # random_tick_speed ist KEIN Feature — bleibt auf dem Bauserver immer 0
+    # (kein Pflanzenwachstum, kein Feuer-Ausbrennen, keine Zufalls-Ticks)
+    set the gamerule random_tick_speed of {_w} to 0
+    if {feature::mobgriefing} is true:
+        set the gamerule mob_griefing of {_w} to true
+    else:
+        set the gamerule mob_griefing of {_w} to false
+    if {feature::keepinventory} is true:
+        set the gamerule keep_inventory of {_w} to true
+    else:
+        set the gamerule keep_inventory of {_w} to false
+
+# ── ... und auf alle geladenen Welten anwenden ──
+function feature_apply_worlds():
+    loop all worlds:
+        feature_apply_world(loop-world)
+

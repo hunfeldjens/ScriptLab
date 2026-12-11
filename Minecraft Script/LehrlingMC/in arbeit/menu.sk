@@ -1,0 +1,23 @@
+command /menu:
+    trigger:
+        open chest inventory with 4 rows named "&6Inventar" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows 
+        set slot 2 of player's current inventory to feather named "&8● &a&lBooser"
+        set slot 4 of player's current inventory to cake named "&8● &a&lKosmetiks"
+        set slot 6 of player's current inventory to emerald block named "&8● &a&lCity-Build"
+
+on inventory click:
+    if player's current inventory's name is "&6Inventar":
+        cancel event
+
+        if clicked slot is 2:
+            close player's inventory
+            execute player command "booster"
+
+        if clicked slot is 4:
+            close player's inventory
+            execute player command "booster"
+        
+        if clicked slot is 6:
+            close player's inventory
+            send "%{server_prefix}%&7Du wirst zum &aCityBuild &7gesendet"
+            connect player to "CityBuild-0"

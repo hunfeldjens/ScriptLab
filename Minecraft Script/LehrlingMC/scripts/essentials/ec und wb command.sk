@@ -1,0 +1,13 @@
+command /enderchest:
+    permission: spigot.system.enderchest
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: ec, enderc, echest,
+    trigger:
+        open enderchest of player to player
+
+command /workbench:
+    permission: spigot.system.workbench
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: wb, work, bench,
+    trigger:
+        open workbench to player

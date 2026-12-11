@@ -1,0 +1,10 @@
+### Message Script ### NewGalaxy.Space #### by Jens Hunfeld (http://hunfeld.eu)
+#
+Server-Name: wom-build
+Proxy-Name: wom-build
+Message-Befehlt: alert
+#
+Wartung: off
+Wartung-Restart: false
+#
+Backup-Message: true

@@ -1,0 +1,920 @@
+#  LobbySystem  #
+#  version 1.0  #
+#  by Koyuga    #
+
+
+# Prefixe #
+
+options:
+	Prefix: &8● &cLobby &8┃
+	Coins: &8● &eCoins &8┃
+	Chat: &8● &9Chat &8┃
+	Permission: &8● &cLobby &8┃ &cDafür hast du keine Rechte!	
+	
+	
+# Navigator-Items #
+# Trage hier die jeweilige Item-ID ein #
+# Diese kriegst du unter https://minecraft-ids.grahamedgecombe.com/ #
+
+options:
+	BSpiel1: 166
+	BSpiel2: 166
+	BSpiel3: 166
+	BSpiel4: 166
+	BSpiel5: 166
+	BSpiel6: 166
+	
+	
+# Navigator-Namen #
+# Trage hier die Namen die verschiedenen Games ein #
+
+options:
+	Spiel1: Game-1
+	Spiel2: Game-2
+	Spiel3: Game-3
+	Spiel4: Game-4
+	Spiel5: Game-5
+	Spiel6: Game-6
+	
+
+# WICHTIG #
+# Um die Positionen zu setzen nutze /setwarp <jeweiliger Game-Name> #
+
+
+# Tablist #
+
+options:
+	Header: &f» &cDein-Server &f«%nl%%nl%&cOnline &f» &e%{Online}% %nl%
+	Footer: %nl% &cDiscord? &f» &eDein-Discord %nl%&cVersion &f» &e1.8.8
+
+
+# Hier beginnt das Skript #
+	
+	
+# On Join #
+
+on join:
+	set join-message to "{@Prefix} &a%player%&7 ist dem Server gejoint."
+	clear player's inventory
+	set slot 0 of player to compass named "&8● &cNavigator &8| &7&oRechtsklick"
+	set slot 1 of player to 369 named "&8● &eSpieler Verstecker &8| &7&oRechtsklick"
+	set slot 7 of player to 402 named "&8● &7Wähle ein Gadget"
+	set slot 8 of player to 0356 named "&8● &9Extras &8| &7&oRechtsklick"
+	set player's health to 3
+	set player's max health to 3
+	teleport player to {Spawn}
+	set player's hunger to 20
+	send "&8&m----------------------------------------------------"
+	send ""
+	send "     &8➤ &7Bitte lasse die Animationen immer durchlaufen!"
+	send "     &8➤ &7Es könnte zu Bugs führen!"
+	send ""
+	send "&8&m----------------------------------------------------"
+	
+on first join:
+	add 1 to {all.players}
+	set join-message to "{@Prefix} &e%player%&7 ist zum ersten mal dem Server gejoint."
+	
+	
+# Commands #
+
+command /bot [<text>]:
+	trigger:
+		if arg 1 is "check":
+			wait 1 tick
+			open chest with 3 rows named " " to player
+			format slot 0 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 8 of player with gray glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with player's skull named "&8» &cVerifizierung" to be unstealable
+			wait 2 ticks
+			format slot 10 of player with redstone block named "&cIch bin ein BOT!" to close then run [execute player command "bot yes"]
+			wait 2 ticks
+			format slot 16 of player with emerald block named "&aIch bin kein BOT!" to close then run [execute player command "bot no"]
+		if arg 1 is "yes":
+			kick player because "%nl%%nl%&cDu wurdest als Bot erkannt und gekickt!%nl%&aKlicke auf den richtigen Block!%nl%%nl%"
+		if arg 1 is "no":
+			set {bot.%uuid of player%} to false
+			
+command /help:
+	trigger:
+		if player has permission "lobby.admin":
+			send "&7"
+			send "{@Prefix} &7Nutze &e/setwarp <warp-name> &7um einen Warp zu setzten."
+			send "{@Prefix} &7Nutze &e/addcoins <player> <amount> &7um einem Spieler Coins zu adden."
+			send "{@Prefix} &7Weitere Befehle folgen..."
+			send "&7"
+		else:
+			send "&7"
+			send "{@Prefix} &7Nutze &e/warp <warp-name> &7um einen Warp zu setzten."
+			send "{@Prefix} &7Nutze &e/coins <player> &7um die Coins eines Spieler zu sehen."
+			send "{@Prefix} &7Nutze den &cNavigator &7um dich zu teleportieren."
+			send "{@Prefix} &7Weitere Befehle folgen..."
+			send "&7"
+
+command /setwarp [<text>]:
+    permission: lobby.admin
+    permission message: {@Permission}
+    trigger:
+        set {%arg-1%} to location of player
+        send "{@Prefix} &a%arg 1% &7wurde bei &e%location of player% &7gesetzt!"
+		
+command /warp [<text>]:
+	trigger:
+		if {%arg-1%} is set:
+			push player upwards at speed 1
+			execute command "effect clear %player%"
+			execute command "effect %player% blindness 2 200"
+			damage player by 1
+			heal player by 1
+			wait 1 second
+			teleport player to {%arg-1%}
+			send player title "&e%arg-1%" with subtitle "&8● &cLobby" for 5 seconds
+		else:
+			send "{@Prefix} &7Dieser Warp existiert nicht."
+			
+command /coming:
+	trigger:
+		send "{@Prefix} &7Hmmm was könnte das wohl werden???"
+			
+command /pl [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /? [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /bukkit:? [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /bukkit:plugins [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /bukkit:pl [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /bukkit:help [<text>]:
+	trigger:	
+		send "{@Permission}"
+command /plugins [<text>]:
+	trigger:	
+		send "{@Permission}"
+			
+
+# Coins #
+
+command /coins:
+	trigger:
+		send "{@Coins} &7Du hast &e%{%player%.coins}% &7Coins."
+		
+Command /addcoins [<player>] [<number>]:
+	permission: coins.givecoins
+	permission message: {@Permission}
+	trigger:
+		if arg-1 is set:
+			if arg-2 is a number:
+				add arg-2 to {%arg-1%.coins}
+				send "{@Coins} &a%arg-1% &7hat &e%arg-2% Coins &7erhalten!"
+				stop
+				
+			else if arg-2 is not a number:
+				send "{@Coins} &7Das ist keine Anzahl!"
+				
+		if arg-1 is not set:
+			send "{@Coins} &7Bitte gebe einen Spieler und Beitrag an!"
+			stop
+		
+	
+
+
+# HotbarSwitch #
+
+on Tool Change:
+	if {%player%.hs} = 0:
+		play "LAVA_POP" to player
+		
+		
+# ScoreBoard #
+	
+on join:
+	while player is online:
+		wait 1 ticks
+		wipe player's sidebar
+		set name of sidebar of player to "  &8• ● &cLobby &8● •   "
+		set score "&8" in sidebar of player to 13
+		set score "&8● &7Name&8:" in sidebar of player to 12
+		set score "&a &8» &e%player%" in sidebar of player to 11
+		set score "&6" in sidebar of player to 10
+		set score "&8● &7Coins&8:" in sidebar of player to 9
+		set score "&a &8» &e%{%player%.coins}%" in sidebar of player to 8
+		set score "&9  " in sidebar of player to 7
+		set score "&8● &7Spielzeit&8:" in sidebar of player to 6
+		set score "&a &8» &e%{lb.%player%.onlinetime}% Minute(n)" in sidebar of player to 5
+		set score "&d " in sidebar of player to 4
+		set score "&8● &7Online&8:" in sidebar of player to 3
+		set score "&a &8» &e%amount of players%" in sidebar of player to 2
+		set score "&0 " in sidebar of player to 1
+		Wait 13 seconds
+
+		
+# Events #
+
+on damage:
+	cancel event
+	
+on break:
+	cancel event
+	
+on place:
+	if event-block is sandstone:
+		set slot 4 of player to 64 sandstone named "&eSandstein"
+		wait 2 seconds
+		delete the block
+	else:
+		cancel event
+	
+on hunger metre change:
+	cancel event
+	
+on weather change:
+	cancel event
+	
+on inventory click:
+	cancel event
+	
+on craft:
+	cancel event
+
+on pick up:
+	cancel event
+	
+on drop:
+	cancel event
+	
+		
+# Navigator #
+
+on rightclick with compass:
+	execute player command "/ng"
+		
+command /ng:
+	trigger:
+		wait 1 tick
+		open chest with 5 rows named "&8● &cNavigator" to player
+		wait 1 tick
+		play "ENDERDRAGON_WINGS" to player at volume 30
+		if {%player%.animation} = 0:
+			wait 1 tick
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks 		
+			format slot 44 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 43 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 42 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 41 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 40 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 39 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 38 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 37 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 36 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 9 of player with gray glass pane named "&7" to be unstealable
+			format slot 10 of player with gray glass pane named "&7" to be unstealable
+			format slot 11 of player with gray glass pane named "&7" to be unstealable
+			format slot 12 of player with gray glass pane named "&7" to be unstealable
+			format slot 13 of player with gray glass pane named "&7" to be unstealable
+			format slot 14 of player with gray glass pane named "&7" to be unstealable
+			format slot 15 of player with gray glass pane named "&7" to be unstealable
+			format slot 16 of player with gray glass pane named "&7" to be unstealable
+			format slot 17 of player with gray glass pane named "&7" to be unstealable
+			format slot 18 of player with gray glass pane named "&7" to be unstealable
+			format slot 19 of player with gray glass pane named "&7" to be unstealable
+			format slot 20 of player with gray glass pane named "&7" to be unstealable
+			format slot 21 of player with gray glass pane named "&7" to be unstealable
+			format slot 22 of player with gray glass pane named "&7" to be unstealable
+			format slot 23 of player with gray glass pane named "&7" to be unstealable
+			format slot 24 of player with gray glass pane named "&7" to be unstealable
+			format slot 25 of player with gray glass pane named "&7" to be unstealable
+			format slot 26 of player with gray glass pane named "&7" to be unstealable
+			format slot 27 of player with gray glass pane named "&7" to be unstealable
+			format slot 28 of player with gray glass pane named "&7" to be unstealable
+			format slot 29 of player with gray glass pane named "&7" to be unstealable
+			format slot 30 of player with gray glass pane named "&7" to be unstealable
+			format slot 31 of player with gray glass pane named "&7" to be unstealable
+			format slot 32 of player with gray glass pane named "&7" to be unstealable
+			format slot 33 of player with gray glass pane named "&7" to be unstealable
+			format slot 34 of player with gray glass pane named "&7" to be unstealable
+			format slot 35 of player with gray glass pane named "&7" to be unstealable
+			wait 3 ticks
+			format slot 19 of player with {@BSpiel1} named "&e{@Spiel1}" to close then run [execute player command "/warp {@Spiel1}"]
+			format slot 25 of player with {@BSpiel2} named "&e{@Spiel2}" to close then run [execute player command "/warp {@Spiel2}"]
+			wait 3 ticks
+			format slot 11 of player with {@BSpiel3} named "&e{@Spiel3}" to close then run [execute player command "/warp {@Spiel3}"]
+			format slot 15 of player with {@BSpiel4} named "&e{@Spiel4}" to close then run [execute player command "/warp {@Spiel4}"]
+			format slot 29 of player with {@BSpiel5} named "&e{@Spiel5}" to close then run [execute player command "/warp {@Spiel5}"]
+			format slot 33 of player with {@BSpiel6} named "&e{@Spiel6}" to close then run [execute player command "/warp {@Spiel6}"]
+			wait 3 ticks
+			format slot 22 of player with 378 named "&eSpawn" to close then run [execute player command "/warp Spawn"]
+		else:
+			wait 1 tick
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			format slot 7 of player with white glass pane named "&7" to be unstealable	
+			format slot 8 of player with white glass pane named "&7" to be unstealable		
+			format slot 44 of player with white glass pane named "&7" to be unstealable
+			format slot 43 of player with white glass pane named "&7" to be unstealable
+			format slot 42 of player with white glass pane named "&7" to be unstealable
+			format slot 41 of player with white glass pane named "&7" to be unstealable
+			format slot 40 of player with white glass pane named "&7" to be unstealable
+			format slot 39 of player with white glass pane named "&7" to be unstealable
+			format slot 38 of player with white glass pane named "&7" to be unstealable
+			format slot 37 of player with white glass pane named "&7" to be unstealable
+			format slot 36 of player with white glass pane named "&7" to be unstealable
+			format slot 9 of player with gray glass pane named "&7" to be unstealable
+			format slot 10 of player with gray glass pane named "&7" to be unstealable
+			format slot 11 of player with gray glass pane named "&7" to be unstealable
+			format slot 12 of player with gray glass pane named "&7" to be unstealable
+			format slot 13 of player with gray glass pane named "&7" to be unstealable
+			format slot 14 of player with gray glass pane named "&7" to be unstealable
+			format slot 15 of player with gray glass pane named "&7" to be unstealable
+			format slot 16 of player with gray glass pane named "&7" to be unstealable
+			format slot 17 of player with gray glass pane named "&7" to be unstealable
+			format slot 18 of player with gray glass pane named "&7" to be unstealable
+			format slot 19 of player with gray glass pane named "&7" to be unstealable
+			format slot 20 of player with gray glass pane named "&7" to be unstealable
+			format slot 21 of player with gray glass pane named "&7" to be unstealable
+			format slot 22 of player with gray glass pane named "&7" to be unstealable
+			format slot 23 of player with gray glass pane named "&7" to be unstealable
+			format slot 24 of player with gray glass pane named "&7" to be unstealable
+			format slot 25 of player with gray glass pane named "&7" to be unstealable
+			format slot 26 of player with gray glass pane named "&7" to be unstealable
+			format slot 27 of player with gray glass pane named "&7" to be unstealable
+			format slot 28 of player with gray glass pane named "&7" to be unstealable
+			format slot 29 of player with gray glass pane named "&7" to be unstealable
+			format slot 30 of player with gray glass pane named "&7" to be unstealable
+			format slot 31 of player with gray glass pane named "&7" to be unstealable
+			format slot 32 of player with gray glass pane named "&7" to be unstealable
+			format slot 33 of player with gray glass pane named "&7" to be unstealable
+			format slot 34 of player with gray glass pane named "&7" to be unstealable
+			format slot 35 of player with gray glass pane named "&7" to be unstealable
+			format slot 19 of player with {@BSpiel1} named "&e{@Spiel1}" to close then run [execute player command "/warp {@Spiel1}"]
+			format slot 25 of player with {@BSpiel2} named "&e{@Spiel2}" to close then run [execute player command "/warp {@Spiel2}"]
+			format slot 11 of player with {@BSpiel3} named "&e{@Spiel3}" to close then run [execute player command "/warp {@Spiel3}"]
+			format slot 15 of player with {@BSpiel4} named "&e{@Spiel4}" to close then run [execute player command "/warp {@Spiel4}"]
+			format slot 29 of player with {@BSpiel5} named "&e{@Spiel5}" to close then run [execute player command "/warp {@Spiel5}"]
+			format slot 33 of player with {@BSpiel6} named "&e{@Spiel6}" to close then run [execute player command "/warp {@Spiel6}"]
+			format slot 22 of player with 378 named "&eSpawn" to close then run [execute player command "/warp Spawn"]
+	
+# PlayerHider #
+
+on rightclick with 369:
+	execute player command "/sv"
+	
+command /sv:
+	trigger:
+		open chest with 3 rows named "&8● &eSpieler Verstecker" to player
+		wait 1 tick
+		wait 1 tick
+		play "ENDERDRAGON_WINGS" to player at volume 30
+		if {%player%.animation} = 0:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 19 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			wait 2 ticks
+			format slot 15 of player with red clay named "&4Alle Spieler verstecken" to close then run [execute player command "/hp"]
+			format slot 11 of player with light green clay named "&aAlle Spieler anzeigen" to close then run [execute player command "/sp"]
+		else:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			format slot 7 of player with white glass pane named "&7" to be unstealable		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			format slot 19 of player with white glass pane named "&7" to be unstealable	
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			format slot 15 of player with red clay named "&4Alle Spieler verstecken" to close then run [execute player command "/hp"]
+			format slot 11 of player with light green clay named "&aAlle Spieler anzeigen" to close then run [execute player command "/sp"]
+
+		
+command /hp:
+	trigger:
+		set {hp.%player%} to 1
+		hide all players in player's world from player
+		send "{@Prefix} &cAlle Spieler sind nun unsichtbar"
+		
+every second:
+	loop all players:
+		if {hp.%loop-player%} is 1:
+			hide all players in loop-player's world from loop-player	
+			
+command /sp:
+	trigger:
+		clear {hp.%player%}
+		reveal all players in player's world from player
+		send "{@Prefix} &aAlle Spieler sind nun sichtbar"
+	
+	
+# Tablist #
+
+every second:
+	loop all players:
+		set tab header to "{@Header}" and footer to "{@Footer}" for loop-player
+		set {Online} to number of all players
+		stop
+
+
+# CMD-Spy #
+
+command /cmdspy:
+	trigger:
+		if {cmdspy.%uuid of player%} is true:
+			set {cmdspy.%uuid of player%} to false
+			send "&8● &f&lCMD &8┃ &fCMDSpy &7wurde &cdeaktiviert&7."
+		else:
+			set {cmdspy.%uuid of player%} to true
+			send "&8● &f&lCMD &8┃ &fCMDSpy &7wurde &aaktiviert&7."
+	
+on command:
+    loop all players:
+        if {cmdspy.%uuid of loop-player%} is true:
+            if arguments is set:
+                if sender is player:
+                    send "&8● &f&lCMD &8┃ &7%player%: /%command% %arguments%" to loop-player
+                if sender is console:
+                    send "&8● &f&lCMD &8┃ &7Console: /%command% %arguments%" to loop-player
+            else:
+                if sender is player:
+                    send "&8● &f&lCMD &8┃ &7%player%: /%command%" to loop-player
+                if sender is console:
+                    send "&8● &f&lCMD &8┃ &7Console: /%command%" to loop-player
+
+
+# MSG #
+			
+command /msg [<player>] [<text>]:
+    trigger:
+        if arg 1 is not set:
+            send "&8● &2&lMSG &8┃ &aNutze /msg <Spielername> <Nachricht>"
+            stop
+        if "%arg 1%" is "%player%":
+            send "&8● &2&lMSG &8┃ &aDu kannst dir selbst keine Nachricht schreiben"
+            stop
+        else:
+            if arg 1 is set:
+                if sender is player:
+                    set {msg.%uuid of player%} to arg 1
+                    send "&8● &2&lMSG &8┃ &7Du &8» &7%{msg.%uuid of player%}%&7: %arg 2%" to sender
+                    send "&8● &2&lMSG &8┃ &7%player% &8» &7Du: %arg 2%" to arg 1
+                    stop
+                if sender is console:
+                    set {msg.%uuid of player%} to arg 1
+                    send "&8● &2&lMSG &8┃ &7Du &8» &7%{msg.%uuid of player%}%: %arg 2%" to sender
+                    send "&8● &2&lMSG &8┃ &7Console &8» &7Du: %arg 2%" to arg 1
+					
+					
+# Extras #
+
+on rightclick with 0356:
+	execute player command "/extras"
+	
+command /extras:
+	trigger:
+		open chest with 3 rows named "&8● &9Extras" to player
+		wait 1 tick
+		wait 1 tick
+		play "ENDERDRAGON_WINGS" to player at volume 30
+		if {%player%.animation} = 0:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 19 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			wait 2 ticks
+			format slot 15 of player with chest named "&aGadgets" to close then run [execute player command "/gadgets"]
+			format slot 11 of player with 0356 named "&9Einstellungen" to close then run [execute player command "/settings"]
+		else:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			format slot 7 of player with white glass pane named "&7" to be unstealable		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			format slot 19 of player with white glass pane named "&7" to be unstealable	
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			format slot 15 of player with chest named "&aGadgets" to close then run [execute player command "/gadgets"]
+			format slot 11 of player with 0356 named "&9Einstellungen" to close then run [execute player command "/settings"]
+
+command /gadgets:
+	trigger:
+		wait 2 ticks
+		open chest with 3 rows named "&8● &aGadgets" to player
+		wait 1 tick
+		wait 1 tick
+		if {%player%.animation} = 0:
+			play "ENDERDRAGON_WINGS" to player at volume 30
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 19 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			wait 2 ticks
+			format slot 15 of player with 351:1 named "&cGadgets kaufen" to close then run [execute player command "/shop"]
+			format slot 11 of player with 351:2 named "&aVerfügbare Gadgets" to close then run [execute player command "/verfügbar"]
+		else:
+			play "ENDERDRAGON_WINGS" to player at volume 30
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			format slot 7 of player with white glass pane named "&7" to be unstealable	
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			format slot 19 of player with white glass pane named "&7" to be unstealable	
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			format slot 15 of player with 351:1 named "&cGadgets kaufen" to close then run [execute player command "/shop"]
+			format slot 11 of player with 351:2 named "&aVerfügbare Gadgets" to close then run [execute player command "/verfügbar"]
+		
+command /settings:
+	trigger:
+		wait 2 ticks
+		open chest with 3 rows named "&8● &9Einstellungen" to player
+		wait 1 tick
+		wait 1 tick
+		play "ENDERDRAGON_WINGS" to player at volume 30
+		if {%player%.animation} = 0:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 7 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 19 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks		
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			wait 2 ticks
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			wait 2 ticks
+			format slot 15 of player with 327 named "&eHotbar Sounds" to close then run [execute player command "/hs"]
+			format slot 11 of player with compass named "&aAnimationen" to close then run [execute player command "/animation"]
+		else:
+			format slot 0 of player with white glass pane named "&7" to be unstealable
+			format slot 1 of player with white glass pane named "&7" to be unstealable
+			format slot 2 of player with white glass pane named "&7" to be unstealable
+			format slot 3 of player with white glass pane named "&7" to be unstealable
+			format slot 4 of player with white glass pane named "&7" to be unstealable
+			format slot 5 of player with white glass pane named "&7" to be unstealable
+			format slot 6 of player with white glass pane named "&7" to be unstealable
+			format slot 7 of player with white glass pane named "&7" to be unstealable		
+			format slot 8 of player with white glass pane named "&7" to be unstealable
+			format slot 26 of player with white glass pane named "&7" to be unstealable
+			format slot 25 of player with white glass pane named "&7" to be unstealable
+			format slot 24 of player with white glass pane named "&7" to be unstealable
+			format slot 23 of player with white glass pane named "&7" to be unstealable
+			format slot 22 of player with white glass pane named "&7" to be unstealable
+			format slot 21 of player with white glass pane named "&7" to be unstealable
+			format slot 20 of player with white glass pane named "&7" to be unstealable
+			format slot 19 of player with white glass pane named "&7" to be unstealable		
+			format slot 18 of player with white glass pane named "&7" to be unstealable
+			format slot 9 of player with gray stained glass pane named " " to close then run ""
+			format slot 10 of player with gray stained glass pane named " " to close then run ""
+			format slot 12 of player with gray stained glass pane named " " to close then run ""
+			format slot 13 of player with gray stained glass pane named " " to close then run ""
+			format slot 14 of player with gray stained glass pane named " " to close then run ""
+			format slot 16 of player with gray stained glass pane named " " to close then run ""
+			format slot 17 of player with gray stained glass pane named " " to close then run ""
+			format slot 15 of player with 327 named "&eHotbar Sounds" to close then run [execute player command "/hs"]
+			format slot 11 of player with compass named "&aAnimationen" to close then run [execute player command "/animation"]
+
+
+command /hs:
+	trigger:
+		if {%player%.hs} = 0:
+			set {%player%.hs} to 1
+			send "{@Prefix} &eHotbar Sounds &7wurden &cdeaktiviert&7."
+		else:
+			set {%player%.hs} to 0
+			send "{@Prefix} &eHotbar Sounds &7wurden &aaktiviert&7."
+			
+command /animation:
+	trigger:
+		if {%player%.animation} = 0:
+			set {%player%.animation} to 1
+			send "{@Prefix} &aAnimationen Sounds &7wurden &cdeaktiviert&7."
+		else:
+			set {%player%.animation} to 0
+			send "{@Prefix} &aAnimationen &7wurden &aaktiviert&7."
+
+
+# Chat #
+
+on chat:
+	if message contains "hure" or "nutte" or "bastard" or "hurensohn" or "scheiss" or "sohn" or "penner" or "ficker" or ".com" or ".net" or ".co" or ".us" or ".uk" or ".ws" or ".tk" or ".org" or ".to" or "dot." or "dot," or ".pw" or "dot" or ".it" or ".tech" or ".edu" or "DOT" or " , " or ".de" or ".tl" or ".nl" or ".be" or ".me" or ".info" or ".ly" or ".onion" or ".bit" or ".pl" or ".gl" or ".tv" or ".gs" or ".myserver" or ".club" or ".space" or ".design" or ".rent" or ".bid" or ".trade" or ".webcam" or ".press" or ".io" or ".ca" or ".college" or ".host" or ".es" or ".yoga" or ".financial" or ".flights" or ".guitars" or ".xyz" or ".dj" or ".is" or ".hub" or ".server" or ".webcam" or ".ninja" or ".financial" or ".ca" or ".eu" or ".esy" or "(.)" or ". D E" or ". E U" or ". DE" or ". EU" or ".D E" or ".E U" or ">.<DE" or ">.< DE" or ". D E" or ". D E " or ".be" or ".B E" or ". B E" or ". net":
+		send "{@Chat} &cChatnachricht nicht gesendet!"
+		send "{@Chat} &7Grund: &4Chatvergehen"
+		play "ANVIL_USE" to player
+		cancel event
+		stop
+
+
+# Sonstiges #
+
+every real minute:
+	loop all players:
+		add 1 to {lb.%loop-player%.onlinetime}
+		
+on first join:
+	set {lb.%player%.onlinetime} to 0
+	set {%player%.coins} to 0
+	
+on join:
+	if {%player%.coins} is not set:
+		set {%player%.coins} to 0
+		
+on any movement:
+	if block under player is water:
+		push player upwards at speed 0.5
+		
+on join:
+    wait 1 tick
+    while player is alive:
+        loop all blocks in radius 1 around the player:
+            if loop-block is a water:
+                push player upwards at speed 0.5
+        wait 1 second
+
+on join:
+    if {bot.%uuid of player%} is not set:
+        execute player command "bot check"
+        stop
+    if {bot.%uuid of player%} is false:
+        stop
+    if {%player%.hs} is not set:
+        set {%player%.hs} to 0
+    if {%player%.animation} is not set:
+        set {%player%.animation} to 0
+		
+command /tps:
+    trigger:
+        send "&8● &d&lTPS &8┃ &7Der Server hat eine TPS von &a%tps%!"
+		
+		
+# Click-Test # 
+
+on rightclick with stick:
+	add 1 to {rcps.%player%}
+	wait 1 second
+	set action bar of player to "&7CPS-left &a%{lcps.%player%}% &8| &7CPS-right &a%{rcps.%player%}%"
+	remove 1 from {rcps.%player%}
+	
+on leftclick with stick:
+	add 1 to {lcps.%player%}
+	wait 1 second
+	set action bar of player to "&7CPS-left &a%{lcps.%player%}% &8| &7CPS-right &a%{rcps.%player%}%"
+	remove 1 from {lcps.%player%}
+	
+on damage:
+	make the attacker ride the victim
+
+
+		
+		

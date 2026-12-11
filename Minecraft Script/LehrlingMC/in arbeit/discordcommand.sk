@@ -1,0 +1,7 @@
+command /discord:
+    aliases: dc,
+    trigger:
+        send ""
+        send "%{server_prefix}%Über diesen Link&8: <link:https://discord.gg/example>&9&nhttps://discord.gg/example<reset>"
+        send "&7kannst du unserem Discord Server beitreten."
+        send ""

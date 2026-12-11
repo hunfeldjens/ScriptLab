@@ -1,0 +1,53 @@
+on load:
+    set {server_prefix} to "&4System &7» "
+
+command /tpa [<player>]:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        set {_p} to arg-1 
+        set {_u} to uuid of arg-1
+        if arg-1 is set:
+            if {_p} is online:
+                if {_p} is not player:
+                    if {request::player::%{_u}%} is set:
+                        send "%{server_prefix}%&7Dieser Spieler hat zurzeit eine aktive Teleport-Anfrage." to player
+                        stop
+                    send "%{server_prefix}%&f%player% &7möchte sich zu dir teleportern.%nl%&7&o(/tpaccept um die Anfrage anzunehmen.)%nl%|- läuft ab in 30 Sekunden." to {_p}
+                    send formatted " <command:/tpaccept>&a[ANNEHMEN] <command:/tpadeny>&c[ABLEHNEN]" to {_p}
+                    send "%{server_prefix}%&7Du hast eine Teleport-Anfrage an &a%{_p}% &7gesendet. &7&o(läuft ab in 30 Sekunden.)" to player
+                    set {request::player::%{_u}%} to player
+                    wait 30 seconds
+                    if {request::player::%{_u}%} is set:
+                        delete {request::player::%{_u}%}
+                        send "%{server_prefix}%&7Deine Teleport-Anfrage nach &a%{_p}% &7ist abgelaufen oder wurde abgelehnt.." to player
+                        send "%{server_prefix}%&7Die Teleport-Anfrage von &a%player% &7ist abgelaufen." to {_p}
+                else:
+                    send "%{server_prefix}%&cDu kannst dich nicht zu dir teleportieren." to player
+            else:
+                send "%{server_prefix}%&cGewählter Spieler nicht online." to player
+        else:
+            send "%{server_prefix}%&7Bitte überprüfe deine Argumente." to player
+
+command /tpaccept:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        set {_u} to uuid of player
+        if {request::player::%{_u}%} is set:
+            set {_p} to {request::player::%{_u}%}
+            if {_p} is online:
+                teleport {_p} to location of player
+                send "%{server_prefix}%&7Deine Teleport-Anfrage an &a%player% &7wurde angenommen." to {_p}
+                send "%{server_prefix}%&7Du hast die Teleport-Anfrage von &a%{_p}% &7angenommen." to player
+                delete {request::player::%{_u}%}
+            else:
+                send "%{server_prefix}%&cDieser Spieler ist nicht mehr online."
+        else:
+            send "%{server_prefix}%&cDu hast keine aktive Teleport-Anfrage." to player
+
+command /tpadeny:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "%{server_prefix}%Die Anfrage wird in &f30 Sekunden &7abgelehnt." to player

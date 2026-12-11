@@ -1,0 +1,100 @@
+command /le-essentials-werkzeuge:
+	trigger:
+		close player's inventory
+		open chest inventory with 4 rows named "&aDiamant-Werkzeuge" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows 
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to diamond pickaxe named "&aDiamant Spitzhacke   &7-   &75000 Emeralds"
+		set slot 10 of player's current inventory to black stained glass pane named "&a"
+		set slot 11 of player's current inventory to diamond axe named "&aDiamant Axt   &7-   &75000 Emeralds"
+		set slot 12 of player's current inventory to black stained glass pane named "&a"
+		set slot 13 of player's current inventory to diamond hoe named "&aDiamant Hacke   &7-   &75000 Emeralds"
+		set slot 14 of player's current inventory to black stained glass pane named "&a"
+		set slot 15 of player's current inventory to diamond shovel named "&aDiamant Schaufel   &7-   &75000 Emeralds"
+		set slot 16 of player's current inventory to black stained glass pane named "&a"
+		set slot 17 of player's current inventory to diamond sword named "&aDiamants Schwert   &7-   &75000 Emeralds"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 22 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+
+on inventory click:
+	if player's current inventory's name is "&aDiamant-Werkzeuge":
+		cancel event
+        #### pickaxe
+		if clicked slot is 9:
+			if balance of player is more than 4999:
+				remove 5000 from balance of player
+				give diamond pickaxe to player
+				send "%{server_prefix}%&7Du hast ein &aDiamant Spitzhacke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### axe
+		if clicked slot is 11:
+			if balance of player is more than 4999:
+				remove 5000 from balance of player
+				give diamond axe to player
+				send "%{server_prefix}%&7Du hast ein &aDiamant Axt &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### hoe
+		if clicked slot is 13:
+			if balance of player is more than 4999:
+				remove 5000 from balance of player
+				give diamond hoe to player
+				send "%{server_prefix}%&7Du hast ein &aDiamant Hacke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### shovel
+		if clicked slot is 15:
+			if player's current inventory's name is "&aDiamant-Werkzeuge":
+				if balance of player is more than 4999:
+					remove 5000 from balance of player
+					give diamond shovel to player
+					send "%{server_prefix}%&7Du hast ein &aDiamant Schaufel &7gekauft."
+					cancel event
+				else:
+					send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Sword
+		if clicked slot is 17:
+			if balance of player is more than 4999:
+				remove 5000 from balance of player
+				give diamond sword to player
+				send "%{server_prefix}%&7Du hast ein &aDiamant Schwert &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

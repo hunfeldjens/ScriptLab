@@ -1,0 +1,1509 @@
+# ============================================================
+#  essentials.sk — Spieler- & Team-Befehle
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  Einheitlich MiniMessage, keine doppelten Event-Handler
+# ============================================================
+
+import:
+    org.bukkit.event.command.UnknownCommandEvent
+    org.bukkit.event.entity.EntityChangeBlockEvent
+    org.bukkit.Bukkit
+
+
+# ============================================================
+#  JOIN / QUIT
+# ============================================================
+
+on join:
+    if player has permission "bauserver.builder":
+        actionbar(player, "<gold>Willkommen auf %{server_title}% <gray>- <yellow>Bauserver")
+        set gamemode of player to creative
+        wait 10 ticks
+        if world of player is world "world":
+            wait 2 ticks
+            teleport player to location({spawn.x}, {spawn.y}, {spawn.z}, world of player)
+            set player's yaw to {spawn.yaw}
+            set player's pitch to {spawn.pitch}
+    else:
+        actionbar(player, "<gold>Willkommen auf %{server_title}% <gray>- <yellow>Bauserver")
+        set gamemode of player to creative
+        if world of player is world "world":
+            wait 2 ticks
+            teleport player to location({spawn.x}, {spawn.y}, {spawn.z}, world of player)
+            set player's yaw to {spawn.yaw}
+            set player's pitch to {spawn.pitch}
+        if player does not have permission "bauserver.team":
+            send colored "&7Scheinbar hast du es geschafft hier her zu kommen." to player
+            send colored "&7Leider kommt jetzt der Spielverderber. Ich stelle vor:" to player
+            send colored "&7Den Security-Check" to player
+            wait 5 seconds
+            if player is online:
+                if player does not have permission "bauserver.team":
+                    set {kickMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&7Hoppla! Du bist leider noch kein &eTeammitglied&7.%newline%&fDamit wir unsere Projekte schützen können, ist der%newline%&fDirektzugriff nur für autorisierte Teammitglieder erlaubt.%newline%%newline%&b&nLust mitzubauen?%newline%&7Wir suchen immer talentierte Unterstützung!%newline%&fBewirb dich jetzt unter: &9dc.flunar.de"
+                    kick player due to {kickMsg}
+
+    wait 2 seconds
+    if player is online:
+        actionbar(player, "<gold>Willkommen auf %{server_title}% <gray>- <yellow>Bauserver")
+
+
+# ============================================================
+#  UNBEKANNTE BEFEHLE
+# ============================================================
+
+on UnknownCommandEvent:
+    set {_sender} to event.getSender()
+    if {_sender} is a player:
+        event.setMessage("")
+        send "%{server_prefix}% %{msg.no_perm}%" to {_sender}
+
+
+# ============================================================
+#  SCHUTZ
+# ============================================================
+
+on damage of player:
+    if gamemode of victim is adventure:
+        cancel event
+
+
+# ============================================================
+#  TPA
+# ============================================================
+
+on tab complete for "/tpa":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+command /tpa [<player>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, {msg.invalid_args})
+            stop
+        set {_target} to arg-1
+        set {_u} to uuid of {_target}
+        if {_target} is not online:
+            prefix(player, {msg.not_online})
+            stop
+        if {_target} is player:
+            prefix(player, "<red>Du kannst dich nicht zu dir teleportieren.")
+            stop
+        set {_targetWorld} to world_name_clean(name of world of {_target})
+        if backup_safe_world_locked({_targetWorld}) is true:
+            prefix(player, "<red>Safe Backup läuft: TPA in Projekt-/Privatwelten ist gesperrt.")
+            stop
+        if {request::%{_u}%} is set:
+            prefix(player, "<gray>Dieser Spieler hat bereits eine aktive Anfrage.")
+            stop
+        prefix({_target}, "<green>%player% <gray>möchte sich zu dir teleporten.")
+        send formatted " <click:run_command:/tpaccept><green>[ANNEHMEN]</green></click> <click:run_command:/tpadeny><red>[ABLEHNEN]</red></click>" to {_target}
+        prefix(player, "<gray>Anfrage an <green>%{_target}% <gray>gesendet. <dark_gray>(30s)")
+        set {request::%{_u}%} to player
+        wait 30 seconds
+        if {request::%{_u}%} is set:
+            delete {request::%{_u}%}
+            prefix(player, "<gray>Anfrage an <green>%{_target}% <gray>abgelaufen.")
+            prefix({_target}, "<gray>Anfrage von <green>%player% <gray>abgelaufen.")
+
+command /tpaccept:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_u} to uuid of player
+        if {request::%{_u}%} is not set:
+            prefix(player, "<red>Keine aktive Anfrage.")
+            stop
+        set {_from} to {request::%{_u}%}
+        if {_from} is not online:
+            prefix(player, {msg.not_online})
+            delete {request::%{_u}%}
+            stop
+        set {_wn} to world_name_clean(name of world of player)
+        if backup_safe_world_locked({_wn}) is true:
+            prefix({_from}, "<red>Safe Backup läuft: TPA in Projekt-/Privatwelten ist gesperrt.")
+            prefix(player, "<red>Safe Backup läuft: TPA in Projekt-/Privatwelten ist gesperrt.")
+            delete {request::%{_u}%}
+            stop
+        if {_from} does not have permission "bauserver.admin":
+            if projektban_check("%uuid of {_from}%", {_wn}) is true:
+                prefix({_from}, "<gray>Du bist von dieser Welt ausgeschlossen.")
+                prefix(player, "<red>%{_from}% <gray>darf diese Welt nicht betreten.")
+                delete {request::%{_u}%}
+                stop
+            if projekt_wl_is_active({_wn}) is true:
+                if projekt_is_owner("%uuid of {_from}%", {_wn}) is false:
+                    if projekt_wl_check("%uuid of {_from}%", {_wn}) is false:
+                        prefix({_from}, "<gray>Diese Welt ist nur für freigeschaltete Spieler zugänglich.")
+                        prefix(player, "<red>%{_from}% <gray>ist nicht für diese Welt freigeschaltet.")
+                        delete {request::%{_u}%}
+                        stop
+        teleport {_from} to location of player
+        prefix({_from}, "<gray>Anfrage an <green>%player% <gray>angenommen.")
+        prefix(player, "<gray>Anfrage von <green>%{_from}% <gray>angenommen.")
+        delete {request::%{_u}%}
+        # Sound erst nach dem Teleport (sonst hört {_from} ihn nach Weltwechsel nicht)
+        wait 2 ticks
+        play sound "block.beacon.power_select" with volume 1 to {_from}
+        play sound "block.beacon.power_select" with volume 1 to player
+
+command /tpadeny:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_u} to uuid of player
+        if {request::%{_u}%} is not set:
+            prefix(player, "<red>Keine aktive Anfrage.")
+            stop
+        set {_from} to {request::%{_u}%}
+        if {_from} is online:
+            prefix({_from}, "<gray>Anfrage an <green>%player% <red>abgelehnt<gray>.")
+        prefix(player, "<gray>Anfrage von <green>%{_from}% <red>abgelehnt<gray>.")
+        delete {request::%{_u}%}
+
+
+# ============================================================
+#  /back
+#  Speichert Locations bewusst als Text, damit Skript keine
+#  Location-Objekte aus entladenen Projektwelten serialisieren muss.
+# ============================================================
+
+on load:
+    if {back.storage.version} is not 2:
+        delete {back::*}
+        set {back.storage.version} to 2
+
+function back_save(p: player):
+    if {backup.safe.active} is true:
+        stop
+    set {_l} to location of {_p}
+    if world of {_l} is not set:
+        stop
+    set {back::%uuid of {_p}%} to "%name of world of {_l}%;%x-coordinate of {_l}%;%y-coordinate of {_l}%;%z-coordinate of {_l}%;%yaw of {_l}%;%pitch of {_l}%"
+
+command /back:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_uuid} to "%uuid of player%"
+        if {back::%{_uuid}%} is not set:
+            prefix(player, "<red>Kein Ort gespeichert.")
+            stop
+        set {_data} to {back::%{_uuid}%}
+        set {_parts::*} to {_data} split at ";"
+        if amount of {_parts::*} < 6:
+            delete {back::%{_uuid}%}
+            prefix(player, "<red>Gespeicherter Ort war ungültig und wurde gelöscht.")
+            stop
+        set {_w} to world {_parts::1}
+        if {_w} is not set:
+            delete {back::%{_uuid}%}
+            prefix(player, "<red>Die gespeicherte Welt ist aktuell nicht geladen. Ort wurde gelöscht.")
+            stop
+        set {_backWorld} to world_name_clean(name of {_w})
+        if backup_safe_deny(player, {_backWorld}) is true:
+            stop
+        set {_x} to {_parts::2} parsed as number
+        set {_y} to {_parts::3} parsed as number
+        set {_z} to {_parts::4} parsed as number
+        set {_yaw} to {_parts::5} parsed as number
+        set {_pitch} to {_parts::6} parsed as number
+        teleport player to location({_x}, {_y}, {_z}, {_w}, {_yaw}, {_pitch})
+        actionbar(player, "<gray>Zurück teleportiert <green>✔")
+
+on teleport:
+    back_save(player)
+
+on death:
+    back_save(victim)
+
+
+# ============================================================
+#  NETHERITE-AUFZUG
+# ============================================================
+
+on sneak toggle:
+    if player has permission "bauserver.builder":
+        block below player is netherite block
+        wait 1 tick
+        player is sneaking
+        loop integers between 1 and 100:
+            if block loop-value below block below player is netherite block:
+                set {_b} to block above block loop-value-1 below block below player
+                {_b} is passable
+                set {_p} to location of player
+                set y-coord of {_p} to floor(y-coord of {_b})
+                teleport player to {_p}
+                play sound "block.note_block.bell" with volume 0.5 and pitch 1.0 to player
+                send title "<green>↓" with subtitle "<gray>Runter" to player for 10 ticks with fadein 0 ticks and fade out 0 ticks
+                stop
+
+on jump:
+    if player has permission "bauserver.builder":
+        block below player is netherite block
+        loop integers between 0 and 100:
+            if block loop-value above block above player is netherite block:
+                set {_j} to block above block loop-value-1 above block above player
+                {_j} is passable
+                set {_p} to location of player
+                set y-coord of {_p} to floor(y-coord of {_j})
+                teleport player to {_p}
+                play sound "block.note_block.bell" with volume 0.5 and pitch 1.5 to player
+                send title "<green>↑" with subtitle "<gray>Hoch" to player for 10 ticks with fadein 0 ticks and fade out 0 ticks
+                stop
+
+
+# ============================================================
+#  /fly
+# ============================================================
+
+on tab complete for "/fly":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.builder":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+command /fly [<offlineplayer>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            if player's flight mode is false:
+                set player's flight mode to true
+                actionbar(player, "<gray>Flugmodus → <green>aktiviert")
+            else:
+                set player's flight mode to false
+                actionbar(player, "<gray>Flugmodus → <red>deaktiviert")
+        else:
+            if player has permission "bauserver.builder":
+                set {_t} to arg-1
+                if {_t} is not online:
+                    prefix(player, {msg.not_online})
+                    stop
+                if flight mode of {_t} is false:
+                    set flight mode of {_t} to true
+                    actionbar(player, "<gray>Fly von <yellow>%{_t}% <green>aktiviert")
+                    prefix({_t}, "<gray>Dein Flugmodus wurde von <yellow>%player% <green>aktiviert<gray>.")
+                else:
+                    set flight mode of {_t} to false
+                    actionbar(player, "<gray>Fly von <yellow>%{_t}% <red>deaktiviert")
+                    prefix({_t}, "<gray>Dein Flugmodus wurde von <yellow>%player% <red>deaktiviert<gray>.")
+            else:
+                noperm(player)
+
+
+# ============================================================
+#  /gamemode (/gm)
+# ============================================================
+
+on tab complete for "/gamemode":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.gamemode":
+            set tab completions for position 1 to "creative", "survival", "adventure", "spectator"
+    if tab arg-1 is set:
+        if tab arg-2 is not set:
+            if player has permission "bauserver.builder":
+                set {_names::*} to names of all players
+                set tab completions for position 2 to {_names::*}
+
+on tab complete for "/gm":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.gamemode":
+            set tab completions for position 1 to "c", "s", "a", "sp", "1", "0", "2", "3"
+    if tab arg-1 is set:
+        if tab arg-2 is not set:
+            if player has permission "bauserver.builder":
+                set {_names::*} to names of all players
+                set tab completions for position 2 to {_names::*}
+
+function do_gm(p: player, m: text, sender: player):
+    set {_m} to lowercase {_m}
+    if {_m} is "0" or "s" or "survival":
+        set gamemode of {_p} to survival
+        actionbar({_p}, "<gray>Spielmodus → <green>Survival")
+        if {_sender} is not {_p}:
+            prefix({_sender}, "<gray>Spielmodus von <yellow>%name of {_p}% <gray>→ <green>Survival")
+        stop
+    if {_m} is "1" or "c" or "creative":
+        set gamemode of {_p} to creative
+        actionbar({_p}, "<gray>Spielmodus → <green>Creative")
+        if {_sender} is not {_p}:
+            prefix({_sender}, "<gray>Spielmodus von <yellow>%name of {_p}% <gray>→ <green>Creative")
+        stop
+    if {_m} is "2" or "a" or "adventure":
+        set gamemode of {_p} to adventure
+        actionbar({_p}, "<gray>Spielmodus → <green>Adventure")
+        if {_sender} is not {_p}:
+            prefix({_sender}, "<gray>Spielmodus von <yellow>%name of {_p}% <gray>→ <green>Adventure")
+        stop
+    if {_m} is "3" or "sp" or "spectator":
+        set gamemode of {_p} to spectator
+        actionbar({_p}, "<gray>Spielmodus → <green>Spectator")
+        if {_sender} is not {_p}:
+            prefix({_sender}, "<gray>Spielmodus von <yellow>%name of {_p}% <gray>→ <green>Spectator")
+        stop
+    prefix({_sender}, "<gray>Bitte benutze <green>/gm 0|1|2|3 <gray>(oder s/c/a/sp)")
+
+command /gamemode [<text>] [<player>]:
+    aliases: gm
+    permission: bauserver.gamemode
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        checkTeamAccess()
+        if arg-1 is not set:
+            prefix(player, "<gray>Bitte benutze <green>/gm 0|1|2|3 <gray>(oder s/c/a/sp)")
+            stop
+        if arg-2 is set:
+            if player does not have permission "bauserver.builder":
+                noperm(player)
+                stop
+            do_gm(arg-2, arg-1, player)
+        else:
+            do_gm(player, arg-1, player)
+
+
+# ============================================================
+#  WETTER & ZEIT
+# ============================================================
+
+command /sun:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set weather to sunny
+        prefix_all("<gray>Wetter → <green>Sonnig")
+        actionbar_all("<gray>Wetter → <green>Sonnig")
+
+command /rain:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set weather to rain
+        prefix_all("<gray>Wetter → <green>Regnerisch")
+        actionbar_all("<gray>Wetter → <green>Regnerisch")
+
+command /storm:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set weather to thunder
+        prefix_all("<gray>Wetter → <green>Stürmisch")
+        actionbar_all("<gray>Wetter → <green>Stürmisch")
+
+command /tag:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: day
+    trigger:
+        set the time to 12:00
+        prefix_all("<gray>Zeit → <green>Morgen")
+        actionbar_all("<gray>Zeit → <green>Morgen")
+
+command /nacht:
+    aliases: night
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set the time to 24:00
+        prefix_all("<gray>Zeit → <green>Nacht")
+        actionbar_all("<gray>Zeit → <green>Nacht")
+
+
+# ============================================================
+#  /speed & /size
+# ============================================================
+
+on tab complete for "/speed":
+    if player has permission "bauserver.builder":
+        set tab completions to "off", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+
+command /speed [<text>]:
+    permission: bauserver.builder
+    executable by: players
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>/speed <0-10|off>")
+            stop
+        if arg-1 is "off":
+            set walk speed of player to 0.2
+            set fly speed of player to 0.1
+            actionbar(player, "<gray>Speed → <green>Zurückgesetzt")
+            stop
+        set {_val} to arg-1 parsed as number
+        if {_val} is not set:
+            prefix(player, "<gray>Zahl zwischen <green>0 <gray>und <green>10 <gray>oder '<green>off<gray>'.")
+            stop
+        if {_val} < 0:
+            prefix(player, "<gray>Zahl zwischen <green>0 <gray>und <green>10 <gray>oder '<green>off<gray>'.")
+            stop
+        if {_val} > 10:
+            prefix(player, "<gray>Zahl zwischen <green>0 <gray>und <green>10 <gray>oder '<green>off<gray>'.")
+            stop
+        set {_spd} to {_val} / 10
+        set walk speed of player to {_spd}
+        set fly speed of player to {_spd}
+        actionbar(player, "<gray>Speed → <green>%{_val}%<gray>/10")
+
+on tab complete for "/size":
+    if player has permission "bauserver.builder":
+        set tab completions to "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.4", "1.6", "1.8", "2"
+
+command /size [<number>]:
+    permission: bauserver.builder
+    executable by: players
+    aliases: scale
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>/size <0.1-10> <dark_gray>- Standard = 1")
+            stop
+        execute console command "attribute %player% minecraft:scale base set %arg-1%"
+        actionbar(player, "<gray>Größe → <green>%arg-1%")
+
+
+# ============================================================
+#  ENTITY SICHTBARKEIT
+# ============================================================
+
+command /hideEntity:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: he
+    trigger:
+        set {_e} to targeted entity of player
+        if {_e} is not set:
+            prefix(player, "<gray>Du schaust <red>keine <gray>Entity an.")
+            stop
+        if {_e} is a player:
+            prefix(player, "<gray>Spieler können <red>nicht <gray>verändert werden.")
+            stop
+        if {_e} is an animal:
+            prefix(player, "<gray>Tiere können <red>nicht <gray>verändert werden.")
+            stop
+        set {_e}'s visibility to false
+        actionbar(player, "<gray>Entity → <red>unsichtbar")
+
+command /showEntity:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: se
+    trigger:
+        set {_e} to targeted entity of player
+        if {_e} is not set:
+            prefix(player, "<gray>Du schaust <red>keine <gray>Entity an.")
+            stop
+        if {_e} is a player:
+            prefix(player, "<gray>Spieler können <red>nicht <gray>verändert werden.")
+            stop
+        if {_e} is an animal:
+            prefix(player, "<gray>Tiere können <red>nicht <gray>verändert werden.")
+            stop
+        set {_e}'s visibility to true
+        actionbar(player, "<gray>Entity → <green>sichtbar")
+
+
+# ============================================================
+#  /tools (Operator-Items)
+# ============================================================
+
+command /tools:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: opitems
+    trigger:
+        gui_open(player)
+        openToolsGUI(player)
+
+# ============================================================
+#  /workbench /anvil /enderchest
+# ============================================================
+
+command /workbench:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: wb, craft
+    trigger:
+        open crafting table to player
+        actionbar(player, "<gray>Werkbank geöffnet.")
+
+command /anvil:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        open anvil inventory to player
+        actionbar(player, "<gray>Amboss geöffnet.")
+
+command /enderchest:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: ec, echest
+    trigger:
+        open player's ender chest to player
+        actionbar(player, "<dark_purple>Enderkiste geöffnet.")
+
+# ============================================================
+#  /invsee & /endersee
+# ============================================================
+
+on tab complete for "/invsee":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/endersee":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/ecsee":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+command /invsee [<player>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<red>Bitte gib einen Spieler an.")
+            stop
+        if arg-1 is player:
+            prefix(player, "<red>Du kannst dein eigenes Inventar nicht öffnen.")
+            stop
+        open the inventory of arg-1 to player
+        actionbar(player, "<gray>Inventar von <yellow>%arg-1%")
+
+command /endersee [<player>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: ecsee
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<red>Bitte gib einen Spieler an.")
+            stop
+        open arg-1's ender chest to player
+        actionbar(player, "<dark_purple>Enderkiste von <yellow>%arg-1%")
+
+
+# ============================================================
+#  BAN / KICK / UNBAN
+# ============================================================
+
+command /reasons:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        prefix(player, "<dark_gray>--- <green>Gründe (ID → Text) <dark_gray>---")
+        loop {ban_reason::*}:
+            prefix(player, "<gray>#%loop-index% <dark_gray>→ <white>%loop-value%")
+
+on tab complete for "/kick":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+    if tab arg-1 is set:
+        if tab arg-2 is not set:
+            if player has permission "bauserver.team":
+                set tab completions for position 2 to "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+
+command /kick [<text>] [<text>] [<text>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>Benutzung: <green>/kick <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        if arg-2 is not set:
+            prefix(player, "<gray>Benutzung: <green>/kick <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        set {_target} to Bukkit.getPlayerExact(arg-1)
+        if {_target} is not set:
+            prefix(player, {msg.not_online})
+            stop
+        set {_id} to arg-2 parsed as number
+        if {_id} is not set:
+            prefix(player, "<gray>Benutzung: <green>/kick <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        set {_reason} to ban_reasonById({_id})
+        if {_reason} is "":
+            prefix(player, "<gray>Ungültige ID. Nutze <green>/reasons<gray>.")
+            stop
+        if {_target} has permission "bauserver.team":
+            if arg-3 is not "-force":
+                prefix(player, "<gray>Du kannst diesen Spieler nicht kicken!")
+                stop
+            if player does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+        set {_c} to db_conn()
+        if {_c} is not null:
+            set {_ps} to {_c}.prepareStatement("INSERT INTO server_kicks (uuid,name,by_uuid,by_name,reason) VALUES (?,?,?,?,?)")
+            {_ps}.setString(1, "%uuid of {_target}%")
+            {_ps}.setString(2, "%name of {_target}%")
+            {_ps}.setString(3, "%uuid of player%")
+            {_ps}.setString(4, "%name of player%")
+            {_ps}.setString(5, "[%{_id}%] %{_reason}%")
+            {_ps}.executeUpdate()
+            {_ps}.close()
+            {_c}.close()
+        set {_kickMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&cDu wurdest gekickt.%newline%%newline%&7Grund: &f[%{_id}%] %{_reason}%%newline%&7Von: &f%player%"
+        kick {_target} due to {_kickMsg}
+        loop all players:
+            if loop-player has permission "bauserver.team":
+                send "" to loop-player
+                prefix(loop-player, "<green>%name of {_target}% <gray>wurde gekickt.")
+                prefix(loop-player, "<gray>Grund: <white>ID %{_id}%: %{_reason}%")
+                prefix(loop-player, "<gray>Von: <green>%player%")
+                send "" to loop-player
+
+on tab complete for "/ban":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+    if tab arg-1 is set:
+        if tab arg-2 is not set:
+            if player has permission "bauserver.team":
+                set tab completions for position 2 to "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
+
+command /ban [<text>] [<text>] [<text>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>Benutzung: <green>/ban <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        if arg-2 is not set:
+            prefix(player, "<gray>Benutzung: <green>/ban <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        set {_target} to Bukkit.getOfflinePlayer(arg-1)
+        if {_target} is not set:
+            prefix(player, "<red>Spieler nicht gefunden.")
+            stop
+        if {_target}.hasPlayedBefore() is false:
+            if Bukkit.getPlayerExact(arg-1) is not set:
+                prefix(player, "<red>Spieler nicht gefunden.")
+                stop
+        set {_id} to arg-2 parsed as number
+        if {_id} is not set:
+            prefix(player, "<gray>Benutzung: <green>/ban <Spieler> <Grund-ID>")
+            prefix(player, "<gray>Nutze <green>/reasons <gray>für alle Grund-IDs.")
+            stop
+        set {_reason} to ban_reasonById({_id})
+        if {_reason} is "":
+            prefix(player, "<gray>Ungültige ID. Nutze <green>/reasons<gray>.")
+            stop
+        if {_target} has permission "bauserver.ban.bypass":
+            prefix(player, "<gray>Du kannst diesen Spieler nicht bannen!")
+            stop
+        set {_uuid} to uuid of {_target}
+        if {_uuid} is not set:
+            prefix(player, "<red>Spieler nicht gefunden.")
+            stop
+        set {_c} to db_conn()
+        if {_c} is not null:
+            set {_ps1} to {_c}.prepareStatement("UPDATE server_bans SET active=0 WHERE uuid=? AND active=1")
+            {_ps1}.setString(1, "%{_uuid}%")
+            {_ps1}.executeUpdate()
+            {_ps1}.close()
+            set {_ps2} to {_c}.prepareStatement("INSERT INTO server_bans (uuid,name,by_uuid,by_name,reason,active) VALUES (?,?,?,?,?,1)")
+            {_ps2}.setString(1, "%{_uuid}%")
+            {_ps2}.setString(2, "%name of {_target}%")
+            {_ps2}.setString(3, "%uuid of player%")
+            {_ps2}.setString(4, "%name of player%")
+            {_ps2}.setString(5, "[%{_id}%] %{_reason}%")
+            {_ps2}.executeUpdate()
+            {_ps2}.close()
+            {_c}.close()
+        execute console command "minecraft:ban %arg-1% §7[%{_id}%] §c%{_reason}% §7| §fVon: §a%player%"
+        loop all players:
+            if loop-player has permission "bauserver.team":
+                send "" to loop-player
+                prefix(loop-player, "<green>%arg-1% <gray>wurde gebannt.")
+                prefix(loop-player, "<gray>Grund: <white>ID %{_id}%: %{_reason}%")
+                prefix(loop-player, "<gray>Von: <green>%player%")
+                send "" to loop-player
+        if {_target} is online:
+            strike lightning effect at {_target}
+            set {_banMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&cDu wurdest permanent ausgeschlossen.%newline%%newline%&7Grund: &f[%{_id}%] %{_reason}%%newline%&7Von: &f%player%"
+            kick {_target} due to {_banMsg}
+
+# Ban-Check beim Join (Fallback falls Vanilla-Ban fehlt)
+on join:
+    set {_uuid} to uuid of player
+    if {_uuid} is not set:
+        stop
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps} to {_c}.prepareStatement("SELECT reason, by_name FROM server_bans WHERE uuid=? AND active=1 LIMIT 1")
+    {_ps}.setString(1, "%{_uuid}%")
+    set {_rs} to {_ps}.executeQuery()
+    if {_rs}.next():
+        set {_reason} to {_rs}.getString("reason")
+        set {_by} to {_rs}.getString("by_name")
+        {_rs}.close()
+        {_ps}.close()
+        {_c}.close()
+        loop all players:
+            if loop-player has permission "bauserver.team":
+                send "" to loop-player
+                prefix(loop-player, "<aqua>%player% <gray>ist laut DB gebannt, aber trotzdem gejoint!")
+                prefix(loop-player, "<gray>Grund: <white>%{_reason}%")
+                send formatted " <click:run_command:/unban %player%><green>[Entbannen]</green></click>" to loop-player
+                send "" to loop-player
+        set {_banMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&cDu wurdest permanent ausgeschlossen.%newline%%newline%&7Grund: &f%{_reason}%%newline%&7Von: &f%{_by}%"
+        kick player due to {_banMsg}
+        stop
+    {_rs}.close()
+    {_ps}.close()
+    {_c}.close()
+
+on tab complete for "/unban":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+    if tab arg-1 is set:
+        if tab arg-2 is not set:
+            if player has permission "bauserver.team":
+                set tab completions for position 2 to "-force"
+
+command /unban [<text>] [<text>]:
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>Benutzung: <green>/unban <Spieler> [-force]")
+            stop
+        if arg-2 is "-force":
+            execute console command "pardon %arg-1%"
+            prefix(player, "<yellow>%arg-1% <gray>wurde per <red>-force <gray>entbannt!")
+            prefix(player, "<gray>Bitte führe <yellow>/unban %arg-1% <gray>aus, sobald die Person online ist!")
+            stop
+        # Bedrock-kompatibel: Bukkit-API statt Skript-Parser
+        set {_target} to Bukkit.getOfflinePlayer(arg-1)
+        if {_target} is not set:
+            prefix(player, "<red>Spieler nicht gefunden.")
+            stop
+        set {_uuid} to {_target}.getUniqueId().toString()
+        if {_uuid} is not set:
+            prefix(player, "<red>Spieler nicht gefunden.")
+            stop
+        set {_c} to db_conn()
+        if {_c} is not null:
+            set {_ps} to {_c}.prepareStatement("UPDATE server_bans SET active=0 WHERE uuid=? AND active=1")
+            {_ps}.setString(1, {_uuid})
+            set {_affected} to {_ps}.executeUpdate()
+            {_ps}.close()
+            {_c}.close()
+        execute console command "pardon %arg-1%"
+        if {_affected} > 0:
+            loop all players:
+                if loop-player has permission "bauserver.team":
+                    prefix(loop-player, "<green>%arg-1% <gray>wurde entbannt. Von: <green>%player%")
+        else:
+            prefix(player, "<yellow>Kein aktiver Ban für <white>%arg-1% <yellow>gefunden.")
+
+
+# ============================================================
+#  MSG / BROADCAST / CC
+# ============================================================
+
+command /broadcast <text>:
+    description: Server-Broadcast.
+    permission: bauserver.admin
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: bro
+    trigger:
+        broadcast ""
+        broadcast ""
+        prefix_all("<gray>%arg-1%")
+        broadcast ""
+        broadcast ""
+
+command /cc:
+    description: Chat leeren.
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        loop 800 times:
+            broadcast " "
+        broadcast "<gray><strikethrough>                                                  </strikethrough>"
+        broadcast "%{server_prefix}% <gray>%player% <gray>hat den Chat geleert."
+        broadcast "<gray><strikethrough>                                                  </strikethrough>"
+
+command /pcc:
+    description: Eigenen Chat leeren.
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        loop 300 times:
+            send " " to player
+        send "<gray><strikethrough>                                                  </strikethrough>" to player
+        send "%{server_prefix}% <gray>Du hast deinen Chat geleert." to player
+        send "<gray><strikethrough>                                                  </strikethrough>" to player
+
+
+# ============================================================
+#  INFO-BEFEHLE
+# ============================================================
+
+on tab complete for "/me":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/uinfo":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/info":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/ping":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+on tab complete for "/ms":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 1 to {_names::*}
+
+command /me [<player>]:
+    aliases: uinfo, info
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_t} to player
+        if arg-1 is set:
+            if player has permission "bauserver.team":
+                set {_t} to arg-1
+            else:
+                noperm(player)
+                stop
+        send "<dark_gray><strikethrough>                                        </strikethrough>" to player
+        prefix(player, "<gray>Name: <aqua>%{_t}%")
+        prefix(player, "<gray>UUID: <yellow>%uuid of {_t}%")
+        prefix(player, "<gray>IP: <yellow>%ip of {_t}%")
+        prefix(player, "<gray>Ping: <yellow>%{_t}'s ping%<gray>ms")
+        prefix(player, "<gray>Client: <yellow>%client brand of {_t}%")
+        prefix(player, "<gray>Protocol: <yellow>%protocol version of {_t}%")
+        prefix(player, "<gray>Welt: <yellow>%{_t}'s world%")
+        send "<dark_gray><strikethrough>                                        </strikethrough>" to player
+
+command /tps:
+    trigger:
+        prefix(player, "<gray>Bauserver-TPS: <green>%tps%")
+
+command /ping [<player>]:
+    aliases: ms
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            prefix(player, "<gray>Dein Ping: <green>%player's ping%<gray>ms")
+        else:
+            if arg-1 is not a player:
+                prefix(player, {msg.not_online})
+            else:
+                prefix(player, "<gray>Ping von <yellow>%arg-1%<gray>: <green>%arg-1's ping%<gray>ms")
+
+
+# ============================================================
+#  VANISH & SERVER-RESTART
+# ============================================================
+
+command /vanish:
+    aliases: v
+    permission: bauserver.admin
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_uuid} to "%uuid of player%"
+        if {vanish::%{_uuid}%} is true:
+            delete {vanish::%{_uuid}%}
+            reveal player from all players
+            prefix(player, "<gray>Vanish: <red>deaktiviert<gray>.")
+        else:
+            set {vanish::%{_uuid}%} to true
+            hide player from all players
+            prefix(player, "<gray>Vanish: <green>aktiv<gray>. Du bist für andere unsichtbar.")
+
+on join:
+    loop all players:
+        if {vanish::%uuid of loop-player%} is true:
+            hide loop-player from player
+    if {vanish::%uuid of player%} is true:
+        hide player from all players
+        prefix(player, "<gray>Vanish ist weiterhin <green>aktiv<gray>.")
+
+command /serverrestart:
+    aliases: restartbauserver, srestart
+    permission: bauserver.srbuilder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if {server.restart.running} is true:
+            prefix(player, "<red>Es läuft bereits ein Restart-Countdown.")
+            stop
+        set {server.restart.running} to true
+        broadcast ""
+        prefix_all("<red><bold>Server-Restart angekündigt!")
+        prefix_all("<gray>Der Bauserver stoppt in <red>10 Sekunden<gray>.")
+        broadcast ""
+        loop 10 times:
+            set {_left} to 11 - loop-number
+            send title "<red>Restart" with subtitle "<gray>Server stoppt in <red>%{_left}% <gray>Sekunden" to all players for 20 ticks with fadein 0 ticks and fade out 0 ticks
+            loop all players:
+                play sound "block.note_block.pling" with volume 1 and pitch 1 to loop-player
+            wait 1 second
+        prefix_all("<red>Server wird jetzt gestoppt.")
+        delete {server.restart.running}
+        execute console command "stop"
+
+# ============================================================
+#  /help & /hilfe — Kategorie-basiertes Hilfesystem
+# ============================================================
+
+on tab complete for "/help":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_list::*} to "world", "player", "team", "mod"
+            if player has permission "bauserver.builder":
+                add "projekt", "tools" to {_list::*}
+            if player has permission "bauserver.admin":
+                add "admin" to {_list::*}
+            set tab completions for position 1 to {_list::*}
+
+on tab complete for "/hilfe":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.team":
+            set {_list::*} to "world", "player", "team", "mod"
+            if player has permission "bauserver.builder":
+                add "projekt", "tools" to {_list::*}
+            if player has permission "bauserver.admin":
+                add "admin" to {_list::*}
+            set tab completions for position 1 to {_list::*}
+
+command /help [<text>]:
+    aliases: hilfe
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        # ── /help projekt ──
+        if arg-1 is "projekt" or "project" or "projekte":
+            if player does not have permission "bauserver.team":
+                noperm(player)
+                stop
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Projekte <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            if player has permission "bauserver.builder":
+                prefix(player, "<green>/projekt <gray>– Projekt-GUI öffnen")
+                prefix(player, "<green>/projekt info <gray>– Projekt-Info-GUI öffnen")
+                prefix(player, "<green>/projekt info -all <gray>– Alle Projekte anzeigen")
+                prefix(player, "<green>/projekt ban <Spieler> <gray>– Spieler vom Projekt bannen")
+                prefix(player, "<green>/privat <gray>– Eigene private Welt betreten")
+            if player has permission "bauserver.team":
+                prefix(player, "<green>/projekt kick <Spieler> <gray>– Spieler aus Welt kicken")
+            if player has permission "bauserver.srbuilder":
+                send "" to player
+                prefix(player, "<green>/projekt unban <Spieler> <gray>– Projektban aufheben")
+                prefix(player, "<green>/projekt whitelist on|off <gray>– Projekt-Whitelist schalten")
+                prefix(player, "<green>/projekt whitelist add|remove <Spieler> <gray>– Whitelist verwalten")
+                prefix(player, "<green>/projekt create <Name> <Typ> <Icon> <Beschr.> <gray>– Projekt erstellen")
+                prefix(player, "<green>/projekt seticon <Item> <gray>– Projekt-Icon ändern")
+                prefix(player, "<green>/projekt admin <gray>– Verwaltungs-GUI")
+            if player has permission "bauserver.admin":
+                send "" to player
+                prefix(player, "<green>/projekt tp <Welt> <gray>– Direkt zur Projektwelt teleportieren")
+                prefix(player, "<green>/projekt pagedebug off <gray>– Seitentest deaktivieren")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help world ──
+        if arg-1 is "world" or "welt" or "welten":
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Welt & Umgebung <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/world <gray>– Zurück zur Hauptwelt")
+            if player has permission "bauserver.builder":
+                prefix(player, "<green>/back <gray>– Letzte Position vor Teleport/Tod")
+                send "" to player
+                prefix(player, "<green>/sun <gray>– Sonnig")
+                prefix(player, "<green>/rain <gray>– Regen")
+                prefix(player, "<green>/storm <gray>– Gewitter")
+                prefix(player, "<green>/tag <gray>– Tag setzen <dark_gray>(Alias: /day)")
+                prefix(player, "<green>/nacht <gray>– Nacht setzen <dark_gray>(Alias: /night)")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help tools ──
+        if arg-1 is "tools" or "bau" or "bauen":
+            if player does not have permission "bauserver.builder":
+                noperm(player)
+                stop
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Bau-Tools <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/tools <gray>– Operator-Items GUI <dark_gray>(Alias: /opitems)")
+            prefix(player, "<green>/workbench <gray>– Werkbank öffnen <dark_gray>(Alias: /wb, /craft)")
+            prefix(player, "<green>/anvil <gray>– Amboss öffnen")
+            prefix(player, "<green>/enderchest <gray>– Enderkiste öffnen <dark_gray>(Alias: /ec)")
+            prefix(player, "<green>/hideEntity <gray>– Entity unsichtbar machen <dark_gray>(Alias: /he)")
+            prefix(player, "<green>/showEntity <gray>– Entity sichtbar machen <dark_gray>(Alias: /se)")
+            prefix(player, "<green>/size <Wert> <gray>– Spielergröße ändern <dark_gray>(Alias: /scale)")
+            send "" to player
+            prefix(player, "<gray>Netherite-Aufzug: Springen = <green>Hoch <dark_gray>| <gray>Schleichen = <green>Runter")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help player ──
+        if arg-1 is "player" or "spieler" or "tp":
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Spieler & Teleport <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/tpa <Spieler> <gray>– Teleport-Anfrage senden")
+            prefix(player, "<green>/tpaccept <gray>– Anfrage annehmen")
+            prefix(player, "<green>/tpadeny <gray>– Anfrage ablehnen")
+            prefix(player, "<green>/onlinetime <gray>– Gesamte Onlinezeit anzeigen")
+            send "" to player
+            if player has permission "bauserver.builder":
+                prefix(player, "<green>/fly [Spieler] <gray>– Flugmodus umschalten")
+                prefix(player, "<green>/gm <Modus> [Spieler] <gray>– Spielmodus wechseln")
+                prefix(player, "<green>/speed <0-10|off> <gray>– Geschwindigkeit ändern")
+            prefix(player, "<green>/ping [Spieler] <gray>– Ping anzeigen <dark_gray>(Alias: /ms)")
+            prefix(player, "<green>/tps <gray>– Server-TPS anzeigen")
+            prefix(player, "<green>/me <gray>– Eigene Spieler-Infos")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help team ──
+        if arg-1 is "team":
+            if player does not have permission "bauserver.team":
+                noperm(player)
+                stop
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <aqua>Team-Übersicht <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/world <gray>– Zur Hauptwelt")
+            prefix(player, "<green>/tpa <Spieler> <gray>– Teleport-Anfrage")
+            prefix(player, "<green>/projekt kick <Spieler> <gray>– Spieler aus Projektwelt kicken")
+            prefix(player, "<green>/onlinetime <gray>– Gesamte Onlinezeit anzeigen")
+            send "" to player
+            prefix(player, "<green>/invsee <Spieler> <gray>– Inventar einsehen")
+            prefix(player, "<green>/endersee <Spieler> <gray>– Enderkiste einsehen <dark_gray>(Alias: /ecsee)")
+            prefix(player, "<green>/me <Spieler> <gray>– Spieler-Infos anzeigen")
+            prefix(player, "<green>/cc <gray>– Chat für alle leeren")
+            prefix(player, "<green>/pcc <gray>– Eigenen Chat leeren")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help mod ──
+        if arg-1 is "mod" or "moderation" or "ban" or "kick":
+            if player does not have permission "bauserver.team":
+                noperm(player)
+                stop
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <aqua>Moderation <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/kick <Spieler> <ID> <gray>– Spieler vom Server kicken")
+            prefix(player, "<green>/ban <Spieler> <ID> <gray>– Spieler permanent bannen <dark_gray>(Bypass: bauserver.ban.bypass)")
+            prefix(player, "<green>/unban <Spieler> <gray>– Spieler entbannen")
+            prefix(player, "<green>/reasons <gray>– Alle Grund-IDs anzeigen")
+            send "" to player
+            prefix(player, "<green>/projekt kick <Spieler> <gray>– Ab bauserver.team")
+            if player has permission "bauserver.builder":
+                prefix(player, "<green>/projekt ban <Spieler> <gray>– Ab bauserver.builder")
+            if player has permission "bauserver.srbuilder":
+                prefix(player, "<green>/projekt unban <Spieler> <gray>– Ab bauserver.srbuilder")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help admin ──
+        if arg-1 is "admin":
+            if player does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <red>Admin <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+            send "" to player
+            prefix(player, "<green>/projekt tp <Welt> <gray>– Direkt teleportieren")
+            prefix(player, "<green>/projekt admin <gray>– Admin-GUI mit Permission-gefilterten Icons")
+            prefix(player, "<green>/backup <gray>– Backup-GUI öffnen")
+            prefix(player, "<green>/serverrestart <gray>– 10s Countdown, dann Server stoppen")
+            prefix(player, "<green>/vanish <gray>– Komplett unsichtbar")
+            prefix(player, "<green>/broadcast <Text> <gray>– Server-Broadcast <dark_gray>(Alias: /bro)")
+            prefix(player, "<green>/unloadallworlds <gray>– Alle Welten entladen")
+            prefix(player, "<green>/reset <gray>– Unwichtige Variablen bereinigen")
+            prefix(player, "<green>/feature <gray>– Feature-Toggles GUI")
+            send "" to player
+            prefix(player, "<green>/onlinetime <Spieler> <gray>– Detailansicht / GUI")
+            prefix(player, "<green>/onlinetime reset <Spieler> <gray>– Onlinezeit zurücksetzen")
+            prefix(player, "<green>/onlinetime export <gray>– Onlinezeit-Daten exportieren")
+            send "" to player
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+            stop
+
+        # ── /help (Hauptmenü) ──
+        send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Hilfe <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+        send "" to player
+        prefix(player, "<gray>Verfügbare Hilfe-Kategorien:")
+        send "" to player
+        prefix(player, "<green>/help world <gray>– Welt & Navigation")
+        prefix(player, "<green>/help player <gray>– Teleport & Infos")
+        prefix(player, "<green>/help team <gray>– Team-Befehle")
+        prefix(player, "<green>/help mod <gray>– Kick, Ban & Moderation")
+        if player has permission "bauserver.builder":
+            prefix(player, "<green>/help projekt <gray>– Projekte & private Welten")
+            prefix(player, "<green>/help tools <gray>– Bau-Tools & Operator-Items")
+        if player has permission "bauserver.admin":
+            prefix(player, "<green>/help admin <gray>– Admin-Befehle & Onlinezeit")
+        send "" to player
+        send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+
+
+
+
+# ============================================================
+#  FEATURE-TOGGLES
+# ============================================================
+
+on load:
+    set {features::*} to "damage", "break", "place", "inventory", "pickup", "hunger", "weather", "craft", "drop", "farmland", "explosion", "blockbreak", "blockplace", "blockdamage", "mobspawn", "summon", "operator", "firespread", "leafdecay", "liquidflow", "itemdamage", "portal", "gravity", "falldamage", "daynight", "commandblocks", "mobgriefing", "keepinventory"
+
+    # ── Zustände aus der DB laden (Variablen sind nur Cache) ──
+    # Alte Variablenwerte als Migrationsquelle sichern
+    loop {features::*}:
+        if {feature::%loop-value%} is set:
+            set {_alt::%loop-value%} to {feature::%loop-value%}
+    feature_db_load_all()
+
+    # Fehlende Einträge migrieren (alter Variablenwert) oder Default setzen
+    loop {features::*}:
+        if {feature::%loop-value%} is not set:
+            if {_alt::%loop-value%} is set:
+                set {feature::%loop-value%} to {_alt::%loop-value%}
+            else:
+                set {feature::%loop-value%} to feature_default(loop-value)
+            feature_db_set(loop-value, {feature::%loop-value%})
+    delete {feature_init}
+    feature_apply_worlds()
+    send "[Flunar] Feature-Toggles aus der DB geladen." to console
+
+# ── Standardwerte (allow = true / disallow = false) ──
+# blockbreak, blockdamage, blockplace, break, craft, drop, inventory,
+# liquidflow, mobspawn, pickup, place, keepinventory  →  allow
+# alles andere  →  disallow
+function feature_default(name: text) :: boolean:
+    if {_name} is "blockbreak" or "blockdamage" or "blockplace" or "break" or "craft" or "drop" or "inventory" or "liquidflow" or "mobspawn" or "pickup" or "place" or "keepinventory":
+        return true
+    return false
+
+function feature_item(name: text) :: item type:
+    if {_name} is "damage":
+        return diamond sword
+    if {_name} is "break":
+        return iron pickaxe
+    if {_name} is "place":
+        return grass block
+    if {_name} is "inventory":
+        return chest
+    if {_name} is "pickup":
+        return hopper
+    if {_name} is "hunger":
+        return cooked beef
+    if {_name} is "weather":
+        return sunflower
+    if {_name} is "craft":
+        return crafting table
+    if {_name} is "drop":
+        return dropper
+    if {_name} is "farmland":
+        return farmland
+    if {_name} is "explosion":
+        return tnt
+    if {_name} is "blockbreak":
+        return wooden pickaxe
+    if {_name} is "blockplace":
+        return bricks
+    if {_name} is "blockdamage":
+        return shield
+    if {_name} is "mobspawn":
+        return zombie head
+    if {_name} is "summon":
+        return pig spawn egg
+    if {_name} is "operator":
+        return command block
+    if {_name} is "firespread":
+        return flint and steel
+    if {_name} is "leafdecay":
+        return oak leaves
+    if {_name} is "liquidflow":
+        return water bucket
+    if {_name} is "itemdamage":
+        return anvil
+    if {_name} is "portal":
+        return obsidian
+    if {_name} is "gravity":
+        return sand
+    if {_name} is "falldamage":
+        return feather
+    if {_name} is "daynight":
+        return clock
+    if {_name} is "commandblocks":
+        return repeating command block
+    if {_name} is "mobgriefing":
+        return creeper head
+    if {_name} is "keepinventory":
+        return totem of undying
+    return stone
+
+command /feature:
+    permission: bauserver.srbuilder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    aliases: features
+    trigger:
+        set {_gui} to chest inventory with 6 rows named "<gold><bold>Feature-Toggles"
+        set {_slot} to 0
+        loop {features::*}:
+            set {_fname} to loop-value
+            set {_fitem} to feature_item({_fname})
+            if {feature::%{_fname}%} is true:
+                set {_status} to "<green>✔ Aktiviert"
+            else:
+                set {_status} to "<red>✖ Deaktiviert"
+            set {_item} to {_fitem} named "<yellow><bold>%{_fname}%" with lore "<gray>Status: %{_status}%", "", "<gray>Klick zum Umschalten"
+            set slot {_slot} of {_gui} to {_item}
+            add 1 to {_slot}
+
+        # ── Untere Reihe: Sammel-Aktionen ──
+        set slot (all integers from 45 to 53) of {_gui} to gray stained glass pane named " "
+        set {_alle} to lime concrete named "<green><bold>Alle aktivieren"
+        set lore of {_alle} to "<gray>Schaltet alle Features auf <green>allow<gray>."
+        set slot 47 of {_gui} to {_alle}
+        set {_std} to book named "<yellow><bold>Standard einstellen"
+        set lore of {_std} to "<gray>Setzt alle Features auf die", "<gray>Bauserver-Standardwerte zurück."
+        set slot 49 of {_gui} to {_std}
+        set {_keine} to red concrete named "<red><bold>Alle deaktivieren"
+        set lore of {_keine} to "<gray>Schaltet alle Features auf <red>disallow<gray>."
+        set slot 51 of {_gui} to {_keine}
+
+        gui_open(player)
+        open {_gui} to player
+
+on inventory click:
+    if name of event-inventory contains "Feature-Toggles":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        set {_p} to event-player
+        if {_p} does not have permission "bauserver.srbuilder":
+            stop
+        set {_slot} to index of event-slot
+
+        # ── Sammel-Buttons (untere Reihe) ──
+        # Schreiben alle Zustände in einer einzigen DB-Verbindung (Batch)
+        if {_slot} is 47:
+            gui_toggle_on({_p})
+            loop {features::*}:
+                set {feature::%loop-value%} to true
+            feature_db_save_cache()
+            feature_apply_worlds()
+            actionbar({_p}, "<gray>Alle Features wurden <green>aktiviert<gray>.")
+            execute {_p} command "feature"
+            stop
+        if {_slot} is 49:
+            gui_confirm({_p})
+            loop {features::*}:
+                set {feature::%loop-value%} to feature_default(loop-value)
+            feature_db_save_cache()
+            feature_apply_worlds()
+            actionbar({_p}, "<gray>Alle Features wurden auf <yellow>Standard<gray> gesetzt.")
+            execute {_p} command "feature"
+            stop
+        if {_slot} is 51:
+            gui_toggle_off({_p})
+            loop {features::*}:
+                set {feature::%loop-value%} to false
+            feature_db_save_cache()
+            feature_apply_worlds()
+            actionbar({_p}, "<gray>Alle Features wurden <red>deaktiviert<gray>.")
+            execute {_p} command "feature"
+            stop
+        if {_slot} >= 45:
+            stop
+
+        set {_fname} to unformatted name of event-item
+        loop {features::*}:
+            if loop-value is {_fname}:
+                if {feature::%loop-value%} is true:
+                    set {feature::%loop-value%} to false
+                    gui_toggle_off({_p})
+                    actionbar({_p}, "<yellow>%loop-value% <red>deaktiviert")
+                else:
+                    set {feature::%loop-value%} to true
+                    gui_toggle_on({_p})
+                    actionbar({_p}, "<yellow>%loop-value% <green>aktiviert")
+                feature_db_set(loop-value, {feature::%loop-value%})
+                # Gamerule-gebundene Features sofort auf alle Welten anwenden
+                if loop-value is "daynight" or "weather" or "mobgriefing" or "keepinventory":
+                    feature_apply_worlds()
+                execute {_p} command "feature"
+                stop
+
+
+# ── Feature-Listener (gebündelt) ──
+on damage:
+    if {feature::damage} is false:
+        cancel event
+
+on break:
+    if {feature::break} is false:
+        cancel event
+
+on place:
+    if {feature::place} is false:
+        cancel event
+
+on inventory click:
+    if {feature::inventory} is false:
+        cancel event
+
+on pick up:
+    if {feature::pickup} is false:
+        cancel event
+
+on hunger meter change:
+    if {feature::hunger} is false:
+        cancel event
+
+on weather change:
+    if {feature::weather} is false:
+        cancel event
+
+on craft:
+    if {feature::craft} is false:
+        cancel event
+
+on drop:
+    if {feature::drop} is false:
+        cancel event
+
+on explode:
+    if {feature::explosion} is false:
+        cancel event
+
+on block break:
+    if {feature::blockbreak} is false:
+        cancel event
+
+on block place:
+    if {feature::blockplace} is false:
+        cancel event
+
+on block damage:
+    if {feature::blockdamage} is false:
+        cancel event
+
+on spawn of entity:
+    if entity is not a player:
+        if entity is a living entity:
+            # Armorstands ausnehmen (zählen technisch als Living Entity)
+            if entity is not an armor stand:
+                if {feature::mobspawn} is false:
+                    cancel event
+
+on command:
+    if command starts with "summon":
+        if {feature::summon} is false:
+            # Armorstands sind immer erlaubt (Deko auf dem Bauserver)
+            if command does not contain "armor_stand":
+                prefix(player, "<gray>Der <red>/summon<gray>-Befehl ist deaktiviert.")
+                cancel event
+    if command starts with "op":
+        if {feature::operator} is false:
+            prefix(player, "<gray>Der <red>/op<gray>-Befehl ist deaktiviert.")
+            cancel event
+
+on spread:
+    if {feature::firespread} is false:
+        cancel event
+
+on burn:
+    if {feature::firespread} is false:
+        cancel event
+
+on leaves decay:
+    if {feature::leafdecay} is false:
+        cancel event
+
+on flow:
+    if {feature::liquidflow} is false:
+        cancel event
+
+on item damage:
+    if {feature::itemdamage} is false:
+        cancel event
+
+# itemdamage schützt zusätzlich liegende Items (Feuer, Lava, Explosion, Amboss)
+on damage of dropped item:
+    if {feature::itemdamage} is false:
+        cancel event
+
+on portal:
+    if {feature::portal} is false:
+        cancel event
+
+on damage:
+    if damage cause is fall:
+        if {feature::falldamage} is false:
+            cancel event
+
+# Hinweis: Bereits verbaute, getaktete Command Blocks stoppt nur
+# enable-command-block=false in der server.properties komplett.
+on place:
+    if {feature::commandblocks} is false:
+        if event-block is command block, chain command block or repeating command block:
+            cancel event
+            actionbar(player, "<gray>Command Blocks sind auf diesem Server <red>deaktiviert<gray>.")
+
+on right click on command block, chain command block or repeating command block:
+    if {feature::commandblocks} is false:
+        cancel event
+        actionbar(player, "<gray>Command Blocks sind auf diesem Server <red>deaktiviert<gray>.")
+
+# ── Farmland & Gravity über EntityChangeBlockEvent ──
+# Farmland: kein Interact-Cancel mehr → kein Zurück-Ruckeln beim Drüberlaufen
+# Gravity: Falling-Block-Start (Block → AIR) wird gecancelt, Sand/Kies schweben
+on EntityChangeBlockEvent:
+    if {feature::farmland} is false:
+        if "%event.getBlock().getType()%" is "FARMLAND":
+            event.setCancelled(true)
+            stop
+    if {feature::gravity} is false:
+        if "%event.getEntity().getType()%" is "FALLING_BLOCK":
+            if "%event.getTo()%" is "AIR":
+                event.setCancelled(true)

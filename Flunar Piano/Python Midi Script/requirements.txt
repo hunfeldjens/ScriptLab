@@ -1,0 +1,2 @@
+pynbs==1.1.0
+python-rtmidi==1.5.8

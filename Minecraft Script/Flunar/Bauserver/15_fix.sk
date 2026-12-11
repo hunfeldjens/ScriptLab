@@ -1,0 +1,301 @@
+# ============================================================
+#  Flunar – /fix  (Gras & Trampelpfad-Korrektur)
+#
+#  /fix 1      → Position 1 markieren (Block unter dir)
+#  /fix 2      → Position 2 markieren (Block unter dir)
+#  /fix        → Bereich fixen: Grasblöcke & Trampelpfade,
+#                auf denen ein fester Block liegt, werden zu Dirt.
+#                Pflanzen (Gras, Blumen, Setzlinge, Fackeln usw.)
+#                zählen NICHT als Abdeckung.
+#  /fix undo   → letzten Fix rückgängig machen
+#  /fix clear  → Markierung entfernen
+#  /fix ?      → Hilfe
+#
+#  Benötigt: 00_settings.sk (prefix, actionbar, gui-Sounds), SkBee
+#  Permission: bauserver.builder
+# ============================================================
+
+options:
+    # Maximale Bereichsgröße in Blöcken (Schutz vor Lag)
+    max-blocks: 2000000
+    # Nach so vielen geprüften Blöcken 1 Tick warten (Lag-Schutz)
+    blocks-per-tick: 20000
+    # Ab dieser Kantensummen-Größe wird nur noch an den Ecken gezeigt
+    outline-limit: 160
+
+
+
+on load:
+    delete {fix.pos1::*}
+    delete {fix.pos2::*}
+
+# ============================================================
+#  Befehl
+# ============================================================
+
+command /fix [<text>]:
+    trigger:
+        if player does not have permission "bauserver.builder":
+            noperm(player)
+            stop
+        set {_uuid} to "%uuid of player%"
+
+        # ── Position 1 ──
+        if arg-1 is "1":
+            set {fix.pos1::%{_uuid}%} to location of block below player
+            set {_l} to {fix.pos1::%{_uuid}%}
+            gui_click(player)
+            prefix(player, "<gray>Position <green>1 <gray>gesetzt: <white>%round(x-coordinate of {_l})%<dark_gray>, <white>%round(y-coordinate of {_l})%<dark_gray>, <white>%round(z-coordinate of {_l})% <dark_gray>(%name of world of {_l}%)")
+            if {fix.pos2::%{_uuid}%} is not set:
+                prefix(player, "<dark_gray>Jetzt die zweite Ecke mit <white>/fix 2 <dark_gray>setzen.")
+            stop
+
+        # ── Position 2 ──
+        if arg-1 is "2":
+            set {fix.pos2::%{_uuid}%} to location of block below player
+            set {_l} to {fix.pos2::%{_uuid}%}
+            gui_click(player)
+            prefix(player, "<gray>Position <green>2 <gray>gesetzt: <white>%round(x-coordinate of {_l})%<dark_gray>, <white>%round(y-coordinate of {_l})%<dark_gray>, <white>%round(z-coordinate of {_l})% <dark_gray>(%name of world of {_l}%)")
+            if {fix.pos1::%{_uuid}%} is set:
+                prefix(player, "<dark_gray>Bereich fixen mit <white>/fix")
+            stop
+
+        # ── Markierung entfernen ──
+        if arg-1 is "clear":
+            delete {fix.pos1::%{_uuid}%}
+            delete {fix.pos2::%{_uuid}%}
+            gui_click(player)
+            prefix(player, "<gray>Markierung <red>entfernt<gray>.")
+            stop
+
+        # ── Hilfe ──
+        if arg-1 is "?":
+            prefix(player, "<gray>Benutzung:")
+            prefix(player, "<green>/fix 1 <gray>– Ecke 1 markieren (Block unter dir)")
+            prefix(player, "<green>/fix 2 <gray>– Ecke 2 markieren (Block unter dir)")
+            prefix(player, "<green>/fix <gray>– zugedecktes Gras / Trampelpfade zu Dirt fixen")
+            prefix(player, "<green>/fix undo <gray>– letzten Fix rückgängig machen")
+            prefix(player, "<green>/fix clear <gray>– Markierung entfernen")
+            prefix(player, "<red>Warnung: <gray>Nach Rejoin oder Verbindungsabbruch geht <white>/fix undo <gray>nicht mehr.")
+            stop
+
+        # ── Letzten Fix rückgängig machen ──
+        if arg-1 is "undo":
+            if {-fix.undo::%{_uuid}%::*} is not set:
+                gui_error(player)
+                prefix(player, "<red>Nichts zum Rückgängigmachen! <gray>(Undo gilt nur bis zum Rejoin/Disconnect)")
+                stop
+            prefix(player, "<gray>Undo läuft...")
+            set {_count} to 0
+            set {_i} to 0
+            loop {-fix.undo::%{_uuid}%::*}:
+                add 1 to {_i}
+                if {_i} >= {@blocks-per-tick}:
+                    set {_i} to 0
+                    actionbar(player, "<gray>Undo läuft... <yellow>%{_count}% <gray>Blöcke wiederhergestellt")
+                    wait 1 tick
+                set {_teile::*} to loop-value split at ";"
+                set {_w} to world {_teile::4}
+                if {_w} is not set:
+                    continue
+                set {_l} to location({_teile::1} parsed as number, {_teile::2} parsed as number, {_teile::3} parsed as number, {_w})
+                # Nur wiederherstellen, wenn der Block noch Dirt ist
+                # (falls dort inzwischen weitergebaut wurde, nicht überschreiben)
+                if block at {_l} is dirt:
+                    if {_teile::5} is "path":
+                        set block at {_l} to dirt path
+                    else:
+                        set block at {_l} to grass block
+                    add 1 to {_count}
+            delete {-fix.undo::%{_uuid}%::*}
+            wait 2 ticks
+            gui_confirm(player)
+            prefix(player, "<gray>Undo fertig! <green>%{_count}% <gray>Blöcke wiederhergestellt.")
+            stop
+
+        # ── Unbekanntes Argument ──
+        if arg-1 is set:
+            gui_error(player)
+            prefix(player, "<red>Unbekanntes Argument. <gray>Hilfe mit <white>/fix ?")
+            stop
+
+        # ── /fix ohne Argument: Bereich fixen ──
+        set {_p1} to {fix.pos1::%{_uuid}%}
+        set {_p2} to {fix.pos2::%{_uuid}%}
+        if {_p1} is not set:
+            gui_error(player)
+            prefix(player, "<red>Keine Markierung! <gray>Setze zuerst <white>/fix 1 <gray>und <white>/fix 2<gray>.")
+            stop
+        if {_p2} is not set:
+            gui_error(player)
+            prefix(player, "<red>Position 2 fehlt! <gray>Setze sie mit <white>/fix 2<gray>.")
+            stop
+        if world of {_p1} is not world of {_p2}:
+            gui_error(player)
+            prefix(player, "<red>Die beiden Positionen liegen in verschiedenen Welten!")
+            stop
+
+        # ── Größen-Check ──
+        set {_dx} to abs(x-coordinate of {_p1} - x-coordinate of {_p2}) + 1
+        set {_dy} to abs(y-coordinate of {_p1} - y-coordinate of {_p2}) + 1
+        set {_dz} to abs(z-coordinate of {_p1} - z-coordinate of {_p2}) + 1
+        set {_volumen} to {_dx} * {_dy} * {_dz}
+        if {_volumen} > {@max-blocks}:
+            gui_error(player)
+            prefix(player, "<red>Bereich zu groß! <gray>(%round({_volumen})% Blöcke, Maximum: {@max-blocks})")
+            stop
+
+        prefix(player, "<gray>Fix läuft... <dark_gray>(%round({_volumen})% Blöcke werden geprüft)")
+
+        # Undo-Speicher des letzten Fixes ersetzen
+        delete {-fix.undo::%{_uuid}%::*}
+        set {_undoN} to 0
+
+        set {_count} to 0
+        set {_i} to 0
+        loop blocks within {_p1} and {_p2}:
+            # Lag-Schutz: große Bereiche über mehrere Ticks verteilen
+            add 1 to {_i}
+            if {_i} >= {@blocks-per-tick}:
+                set {_i} to 0
+                actionbar(player, "<gray>Fix läuft... <yellow>%{_count}% <gray>Blöcke korrigiert")
+                wait 1 tick
+
+            if loop-block is grass block or dirt path:
+                set {_above} to block above loop-block
+                if fix_deckt_ab({_above}) is true:
+                    # Original für /fix undo merken
+                    add 1 to {_undoN}
+                    if loop-block is dirt path:
+                        set {_typ} to "path"
+                    else:
+                        set {_typ} to "gras"
+                    set {-fix.undo::%{_uuid}%::%{_undoN}%} to "%x-coordinate of loop-block%;%y-coordinate of loop-block%;%z-coordinate of loop-block%;%name of world of loop-block%;%{_typ}%"
+                    set loop-block to dirt
+                    add 1 to {_count}
+
+        wait 2 ticks
+        gui_confirm(player)
+        if {_count} > 0:
+            prefix(player, "<gray>Fertig! <green>%{_count}% <gray>zugedeckte Blöcke wurden zu <white>Dirt <gray>korrigiert.")
+        else:
+            prefix(player, "<gray>Fertig! <dark_gray>Es gab nichts zu korrigieren.")
+        prefix(player, "<dark_gray>Markierung bleibt bestehen – entfernen mit <white>/fix clear")
+        if {_count} > 0:
+            prefix(player, "<dark_gray>Rückgängig machen mit <white>/fix undo")
+            prefix(player, "<red>Warnung: <gray>Nach Rejoin oder Verbindungsabbruch geht <white>/fix undo <gray>nicht mehr.")
+
+
+# ============================================================
+#  Deckt der Block das Gras ab?
+#  true  = fester Block → Gras/Trampelpfad darunter wird Dirt
+#  false = Luft oder Pflanze/Deko (nicht-solide) → bleibt
+#
+#  Der isSolid()-Check (skript-reflect) erkennt automatisch alle
+#  Pflanzen, Blumen, Setzlinge, Fackeln, Schilder, Schnee-Schichten,
+#  Teppiche usw. als "nicht abdeckend" – genau wie Vanilla.
+# ============================================================
+
+function fix_deckt_ab(b: block) :: boolean:
+    if {_b} is air or cave air or void air:
+        return false
+    set {_solid} to {_b}.getType().isSolid()
+    if {_solid} is true:
+        return true
+    return false
+
+
+# ============================================================
+#  Partikel-Anzeige der Markierung
+#  Grüne Säulen an den Ecken + roter Rahmen um den Bereich
+#  (nur für den Spieler sichtbar, der markiert hat)
+# ============================================================
+
+every 10 ticks:
+    loop all players:
+        set {_uuid} to "%uuid of loop-player%"
+        if {fix.pos1::%{_uuid}%} is set:
+            fix_marker(loop-player, {fix.pos1::%{_uuid}%})
+        if {fix.pos2::%{_uuid}%} is set:
+            fix_marker(loop-player, {fix.pos2::%{_uuid}%})
+        if {fix.pos1::%{_uuid}%} is set:
+            if {fix.pos2::%{_uuid}%} is set:
+                if world of loop-player is world of {fix.pos1::%{_uuid}%}:
+                    fix_outline(loop-player, {fix.pos1::%{_uuid}%}, {fix.pos2::%{_uuid}%})
+
+# Grüne Partikel-Säule auf einem markierten Block
+function fix_marker(p: player, loc: location):
+    if world of {_p} is not world of {_loc}:
+        stop
+    # Performance: Marker außerhalb der Sichtweite nicht senden
+    if distance between {_p} and {_loc} > 128:
+        stop
+    set {_x} to x-coordinate of {_loc} + 0.5
+    set {_z} to z-coordinate of {_loc} + 0.5
+    set {_y} to y-coordinate of {_loc} + 1
+    loop 6 times:
+        set {_l} to location({_x}, {_y} + (loop-number * 0.4), {_z}, world of {_loc})
+        make 1 of happy villager at {_l} with offset vector(0.1, 0.1, 0.1) to {_p}
+
+# Roter Rahmen um den ausgewählten Bereich (WorldEdit-Style)
+function fix_outline(p: player, l1: location, l2: location):
+    set {_w} to world of {_l1}
+    set {_x1} to min(x-coordinate of {_l1}, x-coordinate of {_l2})
+    set {_x2} to max(x-coordinate of {_l1}, x-coordinate of {_l2}) + 1
+    set {_y1} to min(y-coordinate of {_l1}, y-coordinate of {_l2})
+    set {_y2} to max(y-coordinate of {_l1}, y-coordinate of {_l2}) + 1
+    set {_z1} to min(z-coordinate of {_l1}, z-coordinate of {_l2})
+    set {_z2} to max(z-coordinate of {_l1}, z-coordinate of {_l2}) + 1
+
+    # Bei sehr großen Bereichen nur die Eck-Säulen anzeigen
+    if ({_x2} - {_x1}) + ({_y2} - {_y1}) + ({_z2} - {_z1}) > {@outline-limit}:
+        stop
+
+    # Performance: Rahmen nur zeichnen, wenn der Spieler in Sichtweite ist
+    # (Partikel außerhalb ~100 Blöcken sieht der Client ohnehin nicht)
+    set {_mitte} to location(({_x1} + {_x2}) / 2, ({_y1} + {_y2}) / 2, ({_z1} + {_z2}) / 2, {_w})
+    if distance between {_p} and {_mitte} > 100 + (({_x2} - {_x1}) / 2):
+        stop
+
+    # Kanten entlang der X-Achse
+    set {_x} to {_x1}
+    while {_x} <= {_x2}:
+        fix_punkt({_p}, {_x}, {_y1}, {_z1}, {_w})
+        fix_punkt({_p}, {_x}, {_y1}, {_z2}, {_w})
+        fix_punkt({_p}, {_x}, {_y2}, {_z1}, {_w})
+        fix_punkt({_p}, {_x}, {_y2}, {_z2}, {_w})
+        add 0.75 to {_x}
+    # Kanten entlang der Y-Achse
+    set {_y} to {_y1}
+    while {_y} <= {_y2}:
+        fix_punkt({_p}, {_x1}, {_y}, {_z1}, {_w})
+        fix_punkt({_p}, {_x1}, {_y}, {_z2}, {_w})
+        fix_punkt({_p}, {_x2}, {_y}, {_z1}, {_w})
+        fix_punkt({_p}, {_x2}, {_y}, {_z2}, {_w})
+        add 0.75 to {_y}
+    # Kanten entlang der Z-Achse
+    set {_z} to {_z1}
+    while {_z} <= {_z2}:
+        fix_punkt({_p}, {_x1}, {_y1}, {_z}, {_w})
+        fix_punkt({_p}, {_x1}, {_y2}, {_z}, {_w})
+        fix_punkt({_p}, {_x2}, {_y1}, {_z}, {_w})
+        fix_punkt({_p}, {_x2}, {_y2}, {_z}, {_w})
+        add 0.75 to {_z}
+
+function fix_punkt(p: player, x: number, y: number, z: number, w: world):
+    set {_l} to location({_x}, {_y}, {_z}, {_w})
+    make 1 of dust using dustOption(red, 0.8) at {_l} to {_p}
+
+
+# ============================================================
+#  Aufräumen & Tab-Vervollständigung
+# ============================================================
+
+on quit:
+    set {_uuid} to "%uuid of player%"
+    delete {fix.pos1::%{_uuid}%}
+    delete {fix.pos2::%{_uuid}%}
+    delete {-fix.undo::%{_uuid}%::*}
+
+on tab complete of "/fix":
+    set tab completions for position 1 to "1", "2", "undo" and "clear"

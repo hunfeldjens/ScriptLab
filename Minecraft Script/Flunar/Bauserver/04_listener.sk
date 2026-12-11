@@ -1,0 +1,221 @@
+# ============================================================
+#  listener.sk — Welt-Zugangsschutz (Ban + Whitelist)
+#  Skript 2.15.2 | skript-reflect 2.6.3
+# ============================================================
+
+on connect:
+    if player does not have permission "bauserver.team":
+        set {_wlMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&7Hoppla! Du bist leider noch kein &eTeammitglied&7.%newline%&fDamit wir unsere Projekte schützen können, ist der%newline%&fDirektzugriff nur für autorisierte Teammitglieder erlaubt.%newline%%newline%&bLust mitzubauen?%newline%&7Wir suchen immer talentierte Unterstützung!%newline%&fBewirb dich jetzt unter: &9dc.flunar.de"
+        kick player due to {_wlMsg}
+        prefix_all("")
+        prefix_all("")
+        prefix_all("<yellow>%player% <gray>hat versucht zu dem Server beizutreten.")
+        prefix_all("")
+        prefix_all("")
+
+on join:
+    set join message to "&7[&a+&7] &7%player%"
+
+on quit:
+    set quit message to "&7[&c-&7] &7%player%"
+
+on command:
+    if command sender is console:
+        stop
+    if player does not have permission "bauserver.team":
+        cancel event
+
+
+
+
+on command "/lp":
+    wait 10 ticks
+    checkTeamAccess()
+
+function checkTeamAccess():
+    # Wir setzen die Nachricht in der Funktion zusammen
+    set {_wlMsg} to colored "&b&lFlunar.de &8» &fBauserver%newline%%newline%&7Hoppla! Du bist leider noch kein &eTeammitglied&7.%newline%&fDamit wir unsere Projekte schützen können, ist der%newline%&fDirektzugriff nur für autorisierte Teammitglieder erlaubt.%newline%%newline%&bLust mitzubauen?%newline%&7Wir suchen immer talentierte Unterstützung!%newline%&fBewirb dich jetzt unter: &9dc.flunar.de"
+    
+    loop all players:
+        if loop-player does not have permission "bauserver.team":
+            kick loop-player due to {_wlMsg}
+
+function gamerules(rulesworld: world, p: player):
+    # Mobs
+    set the gamerule spawn_monsters of {_rulesworld} to false
+    set the gamerule spawn_mobs of {_rulesworld} to false
+    set the gamerule spawn_patrols of {_rulesworld} to false
+    set the gamerule spawn_phantoms of {_rulesworld} to false
+    set the gamerule spawn_wandering_traders of {_rulesworld} to false
+    set the gamerule spawn_wardens of {_rulesworld} to false
+    set the gamerule raids of {_rulesworld} to false
+
+    # Zeit, Wetter, Random-Ticks, Mob-Griefing & Keep-Inventory
+    # sind an die Feature-Toggles gekoppelt:
+    feature_apply_world({_rulesworld})
+
+    # Welt & Umwelt
+    set the gamerule random_tick_speed of {_rulesworld} to 0
+    set the gamerule spread_vines of {_rulesworld} to false
+    set the gamerule tnt_explodes of {_rulesworld} to false
+    set the gamerule projectiles_can_break_blocks of {_rulesworld} to false
+    set the gamerule water_source_conversion of {_rulesworld} to false
+    set the gamerule lava_source_conversion of {_rulesworld} to false
+
+    # Spieler
+    set the gamerule keep_inventory of {_rulesworld} to true
+    set the gamerule immediate_respawn of {_rulesworld} to true
+    set the gamerule show_death_messages of {_rulesworld} to false
+    set the gamerule natural_health_regeneration of {_rulesworld} to true
+    set the gamerule fall_damage of {_rulesworld} to true
+    set the gamerule pvp of {_rulesworld} to false
+
+    # Bestätigung
+    prefix({_p}, "<green>━━━━━━━━━━━━━━━━━━━━━━")
+    prefix({_p}, "<green>✔ Gamerules gesetzt für: <white>%{_rulesworld}%")
+    prefix({_p}, "<gray> ➤ mob_griefing        <red>false")
+    prefix({_p}, "<gray> ➤ spawn_monsters      <red>false")
+    prefix({_p}, "<gray> ➤ spawn_mobs          <red>false")
+    prefix({_p}, "<gray> ➤ spawn_patrols       <red>false")
+    prefix({_p}, "<gray> ➤ spawn_phantoms      <red>false")
+    prefix({_p}, "<gray> ➤ spawn_wandering_traders      <red>false")
+    prefix({_p}, "<gray> ➤ spawn_wardens       <red>false")
+    prefix({_p}, "<gray> ➤ raids               <red>false")
+    prefix({_p}, "<gray> ➤ advance_time        <red>false")
+    prefix({_p}, "<gray> ➤ advance_weather     <red>false")
+    prefix({_p}, "<gray> ➤ random_tick_speed   <white>0")
+    prefix({_p}, "<gray> ➤ projectiles_can_break_blocks <red>false")
+    prefix({_p}, "<gray> ➤ immediate_respawn   <green>true")
+    prefix({_p}, "<gray> ➤ natural_health_regeneration  <green>true")
+    prefix({_p}, "<green>━━━━━━━━━━━━━━━━━━━━━━")
+
+            
+# ── Teleport-Check ──
+on teleport:
+    if event-player is not set:
+        stop
+
+    set {_p} to event-player
+    set {_toLoc} to event-location
+    if {_toLoc} is not set:
+        stop
+    set {_toWorld} to world of {_toLoc}
+    if {_toWorld} is not set:
+        stop
+    set {_wn} to world_name_clean(name of {_toWorld})
+
+    # Safe Backup: niemand in Projekt-/Privatwelten teleportieren
+    if backup_safe_world_locked({_wn}) is true:
+        cancel event
+        prefix({_p}, "<red>Safe Backup läuft: Projekt-/Privatwelten sind gerade gesperrt.")
+        stop
+
+    if event-player has permission "bauserver.admin":
+        stop
+
+    # Gleiche Welt → kein Check
+    if world of {_p} is {_toWorld}:
+        stop
+
+    # Projekt-Ban
+    if projektban_check("%uuid of {_p}%", {_wn}) is true:
+        cancel event
+        prefix({_p}, "<gray>Du bist von dieser Projekt-Welt ausgeschlossen.")
+        stop
+
+    # Whitelist-Check
+    if projekt_wl_is_active({_wn}) is true:
+        if projekt_is_owner("%uuid of {_p}%", {_wn}) is false:
+            if projekt_wl_check("%uuid of {_p}%", {_wn}) is false:
+                cancel event
+                prefix({_p}, "<gray>Diese Welt ist nur für freigeschaltete Builder zugänglich.")
+                stop
+
+
+# ── Welt-Wechsel Check (Fallback für Bedrock/Geyser) ──
+on world change:
+    if event-player is not set:
+        stop
+
+    set {_p} to event-player
+    set {_wn} to world_name_clean(name of event-world)
+
+    # Hauptwelt braucht keinen Check
+    if {_wn} is "world":
+        stop
+
+    # Safe Backup Fallback: sofort zurück auf world
+    if backup_safe_world_locked({_wn}) is true:
+        set {_fb} to world "world"
+        if {_fb} is set:
+            wait 1 tick
+            teleport {_p} to spawn location of {_fb}
+        prefix({_p}, "<red>Safe Backup läuft: Projekt-/Privatwelten sind gerade gesperrt.")
+        stop
+
+    if event-player has permission "bauserver.admin":
+        stop
+
+    # Projekt-Ban
+    if projektban_check("%uuid of {_p}%", {_wn}) is true:
+        set {_fb} to world "world"
+        if {_fb} is set:
+            wait 1 tick
+            teleport {_p} to spawn location of {_fb}
+        prefix({_p}, "<gray>Du bist von dieser Projekt-Welt ausgeschlossen.")
+        stop
+
+    # Whitelist-Check
+    if projekt_wl_is_active({_wn}) is true:
+        if projekt_is_owner("%uuid of {_p}%", {_wn}) is false:
+            if projekt_wl_check("%uuid of {_p}%", {_wn}) is false:
+                set {_fb} to world "world"
+                if {_fb} is set:
+                    wait 1 tick
+                    teleport {_p} to spawn location of {_fb}
+                prefix({_p}, "<gray>Diese Welt ist nur für freigeschaltete Builder zugänglich.")
+
+
+# ── Zugangs-Check beim Join ──
+# Ersetzt den früheren 3-Sekunden-Scan (Performance!):
+# Der Zugang wird jetzt ausschließlich event-basiert geprüft:
+#   • on teleport / on world change  → beim Betreten einer Welt
+#   • on join (hier)                 → falls der Spieler in einer
+#     Projekt-Welt ausgeloggt hat und inzwischen Ban/Whitelist griff
+#   • Die Befehle selbst räumen auf: /projekt whitelist on|remove
+#     und /projekt ban teleportieren betroffene Spieler sofort raus.
+on join:
+    set {_p} to player
+    set {_wn} to world_name_clean(name of world of {_p})
+    if {_wn} is "world":
+        stop
+
+    if backup_safe_world_locked({_wn}) is true:
+        set {_fb} to world "world"
+        if {_fb} is set:
+            clear_player_state({_p})
+            teleport {_p} to spawn location of {_fb}
+        prefix({_p}, "<red>Safe Backup läuft: Projekt-/Privatwelten sind gerade gesperrt.")
+        stop
+
+    if player has permission "bauserver.admin":
+        stop
+
+    # Projekt-Ban
+    if projektban_check("%uuid of {_p}%", {_wn}) is true:
+        set {_fb} to world "world"
+        if {_fb} is set:
+            clear_player_state({_p})
+            teleport {_p} to spawn location of {_fb}
+        prefix({_p}, "<gray>Du bist von dieser Projekt-Welt ausgeschlossen.")
+        stop
+
+    # Whitelist-Check
+    if projekt_wl_is_active({_wn}) is true:
+        if projekt_is_owner("%uuid of {_p}%", {_wn}) is false:
+            if projekt_wl_check("%uuid of {_p}%", {_wn}) is false:
+                set {_fb} to world "world"
+                if {_fb} is set:
+                    clear_player_state({_p})
+                    teleport {_p} to spawn location of {_fb}
+                prefix({_p}, "<gray>Diese Welt ist nur für freigeschaltete Builder zugänglich.")

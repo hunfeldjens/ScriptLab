@@ -1,0 +1,214 @@
+command /le-essentials-erze:
+	trigger:
+		open chest inventory with 4 rows named "&aErze" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows 
+		set slot 0 of player's current inventory to copper ingot named "&aKupferbarren   &7-   &71300 Emeralds"
+		set slot 1 of player's current inventory to iron ingot named "&aEisenbarren   &7-   &71800 Emeralds"
+		set slot 2 of player's current inventory to gold ingot named "&aGoldbarren   &7-   &71500 Emeralds"
+		set slot 3 of player's current inventory to lapis lazuli named "&aLapis Lazuli   &7-   &71500 Emeralds"
+		set slot 4 of player's current inventory to diamond named "&aDiamant   &7-   &72500 Emeralds"
+		set slot 5 of player's current inventory to netherite ingot named "&aNetheritebarren   &7-   &75000 Emeralds"
+		set slot 6 of player's current inventory to emerald named "&aSmaragd   &7-   &73000 Emeralds"
+		set slot 7 of player's current inventory to slime ball named "&aNetheritebarren   &7-   &7350 Emeralds"
+		set slot 8 of player's current inventory to netherite scrap named "&aNetheritplatten   &7-   &73500 Emeralds"
+
+		set slot 9 of player's current inventory to black stained glass pane named "&a"
+		set slot 10 of player's current inventory to black stained glass pane named "&a"
+		set slot 11 of player's current inventory to black stained glass pane named "&a"
+		set slot 12 of player's current inventory to black stained glass pane named "&a"
+		set slot 13 of player's current inventory to black stained glass pane named "&a"
+		set slot 14 of player's current inventory to black stained glass pane named "&a"
+		set slot 15 of player's current inventory to black stained glass pane named "&a"
+		set slot 16 of player's current inventory to black stained glass pane named "&a"
+		set slot 17 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 18 of player's current inventory to copper block named "&aKupferblock   &7-   &711700 Emeralds"
+		set slot 19 of player's current inventory to iron block named "&aEisenblock   &7-   &716200 Emeralds"
+		set slot 20 of player's current inventory to gold block named "&aGoldblock   &7-   &713500 Emeralds"
+		set slot 21 of player's current inventory to lapis block named "&aLapisblock   &7-   &713500 Emeralds"
+		set slot 22 of player's current inventory to diamond block named "&aDiamantblock  &7-   &722500 Emeralds"
+		set slot 23 of player's current inventory to netherite block named "&aNetheritblock   &7-   &745000 Emeralds"
+		set slot 24 of player's current inventory to emerald block named "&aSmaragdblock   &7-   &727000 Emeralds"
+		set slot 25 of player's current inventory to Quartz Block named "&aQuartzblock   &7-   &71575 Emeralds"
+		set slot 26 of player's current inventory to quartz named "&aQuartz   &7-   &7175 Emeralds"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+
+on inventory click:
+	if player's current inventory's name is "&aErze":
+		cancel event
+        #### Kupferbarren
+		if clicked slot is 0:
+			if balance of player is more than 1299:
+				remove 1300 from balance of player
+				give 1 copper ingot to player
+				send "%{server_prefix}%&7Du hast ein &aKupferbarren &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### iron ingot
+		if clicked slot is 1:
+			if balance of player is more than 1799:
+				remove 1800 from balance of player
+				give iron ingot to player
+				send "%{server_prefix}%&7Du hast ein &aEisenbarren &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### gold ingot
+		if clicked slot is 2:
+			if balance of player is more than 1499:
+				remove 1500 from balance of player
+				give gold ingot to player
+				send "%{server_prefix}%&7Du hast ein &aGoldbarren &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### lapis lazuli
+		if clicked slot is 3:
+			if balance of player is more than 1499:
+				remove 1500 from balance of player
+				give lapis lazuli to player
+				send "%{server_prefix}%&7Du hast &aLapis Lazuli &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### diamond
+		if clicked slot is 4:
+			if balance of player is more than 2499:
+				remove 2500 from balance of player
+				give diamond to player
+				send "%{server_prefix}%&7Du hast einen &aDiamant &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### netherite ingot
+		if clicked slot is 5:
+			if balance of player is more than 4999:
+				remove 5000 from balance of player
+				give netherite ingot to player
+				send "%{server_prefix}%&7Du hast ein &aNetheritebarren &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### emerald
+		if clicked slot is 6:
+			if balance of player is more than 2999:
+				remove 3000 from balance of player
+				give emerald to player
+				send "%{server_prefix}%&7Du hast ein &aSmaragd &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### slime ball
+		if clicked slot is 7:
+			if balance of player is more than 349:
+				remove 350 from balance of player
+				give slime ball to player
+				send "%{server_prefix}%&7Du hast ein &aSchleimball &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### netherite scrap
+		if clicked slot is 8:
+			if balance of player is more than 3499:
+				remove 3500 from balance of player
+				give netherite scrap to player
+				send "%{server_prefix}%&7Du hast eine &aNetheriteplatte &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### copper block
+		if clicked slot is 18:
+			if balance of player is more than 11699:
+				remove 11700 from balance of player
+				give copper block to player
+				send "%{server_prefix}%&7Du hast ein &aKupferblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### iron ingot
+		if clicked slot is 19:
+			if balance of player is more than 16199:
+				remove 16200 from balance of player
+				give iron block to player
+				send "%{server_prefix}%&7Du hast ein &aEisenblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### gold block
+		if clicked slot is 20:
+			if balance of player is more than 13499:
+				remove 13500 from balance of player
+				give gold block to player
+				send "%{server_prefix}%&7Du hast ein &aGoldblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### lapis block
+		if clicked slot is 21:
+			if balance of player is more than 13499:
+				remove 13500 from balance of player
+				give lapis block to player
+				send "%{server_prefix}%&7Du hast ein &aLapisblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### diamond block
+		if clicked slot is 22:
+			if balance of player is more than 22499:
+				remove 22500 from balance of player
+				give diamond block to player
+				send "%{server_prefix}%&7Du hast ein &aDiamantblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### netherite block
+		if clicked slot is 23:
+			if balance of player is more than 44999:
+				remove 45000 from balance of player
+				give netherite block to player
+				send "%{server_prefix}%&7Du hast ein &aNetheriteblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### emerald block
+		if clicked slot is 24:
+			if balance of player is more than 26999:
+				remove 27000 from balance of player
+				give emerald block to player
+				send "%{server_prefix}%&7Du hast ein &aSmaragdblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### quartz block
+		if clicked slot is 25:
+			if balance of player is more than 1574:
+				remove 1575 from balance of player
+				give quartz block to player
+				send "%{server_prefix}%&7Du hast ein &aQuartzblock &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### quartz
+		if clicked slot is 26:
+			if balance of player is more than 174:
+				remove 175 from balance of player
+				give quartz to player
+				send "%{server_prefix}%&7Du hast &aQuartz &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

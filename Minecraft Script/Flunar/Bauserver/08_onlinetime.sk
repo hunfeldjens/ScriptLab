@@ -1,0 +1,988 @@
+# ============================================================
+#  onlinetime.sk — AFK-aware Onlinezeit (komplett)
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  Nutzt db_conn() + prefix() aus 00_settings / 01_database
+# ============================================================
+
+import:
+    java.lang.System
+    java.lang.String as JavaString
+    java.io.File
+    java.io.FileWriter
+    java.util.UUID
+    org.bukkit.Bukkit
+
+options:
+    # Nach dieser Zeit Inaktivität → AFK-Markierung
+    afkWarnSeconds: 30
+    # Nach dieser Zeit Inaktivität → AFK-Kick (2 Stunden)
+    afkKickSeconds: 7200
+    # Dauer durchgehender Aktivität um AFK aufzuheben
+    activeResetSeconds: 30
+    # Tick-Intervall für den Counter
+    tickSeconds: 10
+    # Bewegungs-Threshold (Blöcke)
+    moveThreshold: 3.5
+
+
+# ============================================================
+#  DB-Tabellen
+# ============================================================
+
+on load:
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_s} to {_c}.createStatement()
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS player_data (uuid VARCHAR(36) PRIMARY KEY, name VARCHAR(36), ip_adresse VARCHAR(45), first_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP, last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)")
+    {_s}.executeUpdate("CREATE TABLE IF NOT EXISTS onlinetime (uuid VARCHAR(36) PRIMARY KEY, onlinetime_aktiv INT DEFAULT 0, onlinetime_afk INT DEFAULT 0, joins INT DEFAULT 0)")
+    # Sicherstellen dass first_seen und last_seen existieren
+    {_s}.executeUpdate("ALTER TABLE player_data ADD COLUMN IF NOT EXISTS first_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    {_s}.executeUpdate("ALTER TABLE player_data ADD COLUMN IF NOT EXISTS last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
+    {_s}.close()
+    {_c}.close()
+    send "[Flunar] Onlinetime-Tabellen initialisiert." to console
+
+    # Bei Reload: Laufende Sessions in DB speichern und neu starten
+    loop all players:
+        set {_uuid} to "%uuid of loop-player%"
+        if {online::start::%{_uuid}%} is set:
+            # Aktuelle Session-Werte in DB schreiben
+            set {_sAktiv} to {online::total::%{_uuid}%}
+            if {_sAktiv} is not set:
+                set {_sAktiv} to 0
+            set {_sAfk} to {online::total_afk::%{_uuid}%}
+            if {_sAfk} is not set:
+                set {_sAfk} to 0
+            set {_shouldSave} to false
+            if {_sAktiv} > 0:
+                set {_shouldSave} to true
+            if {_sAfk} > 0:
+                set {_shouldSave} to true
+            if {_shouldSave} is true:
+                set {_c2} to db_conn()
+                if {_c2} is set:
+                    set {_ps} to {_c2}.prepareStatement("INSERT INTO onlinetime (uuid, onlinetime_aktiv, onlinetime_afk) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE onlinetime_aktiv = onlinetime_aktiv + VALUES(onlinetime_aktiv), onlinetime_afk = onlinetime_afk + VALUES(onlinetime_afk)")
+                    {_ps}.setString(1, {_uuid})
+                    {_ps}.setInt(2, {_sAktiv})
+                    {_ps}.setInt(3, {_sAfk})
+                    {_ps}.executeUpdate()
+                    {_ps}.close()
+                    {_c2}.close()
+            # Session-Variablen zurücksetzen
+            set {online::start::%{_uuid}%} to System.currentTimeMillis()
+            set {afk::lastActivityMs::%{_uuid}%} to System.currentTimeMillis()
+            set {afk::isAfk::%{_uuid}%} to false
+            set {afk::sessionAfk::%{_uuid}%} to 0
+            set {active::sincejoin::%{_uuid}%} to 0
+            set {online::total::%{_uuid}%} to 0
+            set {online::total_afk::%{_uuid}%} to 0
+            delete {afk::activeStreak::%{_uuid}%}
+            delete {afk::afkStartMs::%{_uuid}%}
+    send "[Flunar] Onlinetime-Sessions synchronisiert." to console
+
+
+# ============================================================
+#  Zeit-Formatierung
+# ============================================================
+
+function pad2(n: number) :: text:
+    if {_n} < 10:
+        return "0%{_n}%"
+    return "%{_n}%"
+
+# Tage + Stunden + Minuten (für Session + Gesamt aktiv/afk)
+function secsToDHM(sec: number) :: text:
+    set {_total} to rounded down {_sec}
+    if {_total} < 0:
+        set {_total} to 0
+    set {_d} to rounded down ({_total} / 86400)
+    set {_rest} to {_total} - {_d} * 86400
+    set {_h} to rounded down ({_rest} / 3600)
+    set {_m} to rounded down (({_rest} - {_h} * 3600) / 60)
+    return "%{_d}%d %{_h}%h %pad2({_m})%m"
+
+# Tage, Stunden, Minuten — ausgeschrieben (Team-Ansicht)
+function secsToTageStdMin(sec: number) :: text:
+    set {_total} to rounded down {_sec}
+    if {_total} < 0:
+        set {_total} to 0
+    set {_d} to rounded down ({_total} / 86400)
+    set {_rest} to {_total} - {_d} * 86400
+    set {_h} to rounded down ({_rest} / 3600)
+    set {_m} to rounded down (({_rest} - {_h} * 3600) / 60)
+    return "%{_d}% Tage, %{_h}% Stunden, %{_m}% Minuten"
+
+# Monate + Tage + Stunden + Minuten (für Gesamtzeit)
+function secsToFull(sec: number) :: text:
+    set {_total} to rounded down {_sec}
+    if {_total} < 0:
+        set {_total} to 0
+    set {_mo} to rounded down ({_total} / 2592000)
+    set {_rest} to {_total} - {_mo} * 2592000
+    set {_d} to rounded down ({_rest} / 86400)
+    set {_rest2} to {_rest} - {_d} * 86400
+    set {_h} to rounded down ({_rest2} / 3600)
+    set {_m} to rounded down (({_rest2} - {_h} * 3600) / 60)
+    if {_mo} > 0:
+        return "%{_mo}% Monat(e) %{_d}%d %{_h}%h %pad2({_m})%m"
+    if {_d} > 0:
+        return "%{_d}%d %{_h}%h %pad2({_m})%m"
+    return "%{_h}%h %pad2({_m})%m"
+
+
+# ============================================================
+#  AFK-System (Smart Detection)
+# ============================================================
+
+# Aktivität registrieren (setzt den "aktive Phase"-Timer)
+function afk_register_activity(p: player):
+    set {_uuid} to "%uuid of {_p}%"
+    if {online::start::%{_uuid}%} is not set:
+        stop
+    set {_now} to System.currentTimeMillis()
+
+    # Letzte Aktivität merken
+    set {afk::lastActivityMs::%{_uuid}%} to {_now}
+
+    # Wenn AFK: "durchgehend aktiv"-Timer starten (falls nicht schon läuft)
+    if {afk::isAfk::%{_uuid}%} is true:
+        if {afk::activeStreak::%{_uuid}%} is not set:
+            set {afk::activeStreak::%{_uuid}%} to {_now}
+    else:
+        # Nicht AFK → Streak resetten (läuft ja schon aktiv)
+        delete {afk::activeStreak::%{_uuid}%}
+
+# Positions-Tracking für Bewegungserkennung
+function afk_update_position(p: player):
+    set {_uuid} to "%uuid of {_p}%"
+    set {_loc} to location of {_p}
+    set {afk::lastX::%{_uuid}%} to x-coord of {_loc}
+    set {afk::lastY::%{_uuid}%} to y-coord of {_loc}
+    set {afk::lastZ::%{_uuid}%} to z-coord of {_loc}
+    set {afk::lastYaw::%{_uuid}%} to yaw of {_p}
+    set {afk::lastPitch::%{_uuid}%} to pitch of {_p}
+
+
+# ── Tick: Bewegungserkennung + AFK-Prüfung + Zeitzähler ──
+# Die Bewegungserkennung läuft hier im 10s-Takt statt in einem
+# on-move-Listener (der feuert ~20x pro Sekunde pro Spieler und
+# kostet unnötig Performance).
+every {@tickSeconds} seconds:
+    set {_now} to System.currentTimeMillis()
+    loop all players:
+        set {_p} to loop-player
+        set {_uuid} to "%uuid of {_p}%"
+        if {online::start::%{_uuid}%} is not set:
+            continue
+
+        # ── Bewegungserkennung (Position/Blickrichtung vs. letzter Tick) ──
+        set {_ox} to {afk::lastX::%{_uuid}%}
+        if {_ox} is not set:
+            afk_update_position({_p})
+        else:
+            set {_loc} to location of {_p}
+            set {_dist} to abs(x-coord of {_loc} - {_ox}) + abs(y-coord of {_loc} - {afk::lastY::%{_uuid}%}) + abs(z-coord of {_loc} - {afk::lastZ::%{_uuid}%})
+            set {_dyaw} to abs(yaw of {_p} - {afk::lastYaw::%{_uuid}%})
+            set {_dpitch} to abs(pitch of {_p} - {afk::lastPitch::%{_uuid}%})
+            set {_moved} to false
+            if {_dist} >= {@moveThreshold}:
+                set {_moved} to true
+            else if {_dyaw} >= 5:
+                set {_moved} to true
+            else if {_dpitch} >= 5:
+                set {_moved} to true
+            if {_moved} is true:
+                afk_register_activity({_p})
+                afk_update_position({_p})
+
+        set {_lastAct} to {afk::lastActivityMs::%{_uuid}%}
+        if {_lastAct} is not set:
+            set {_lastAct} to {_now}
+
+        set {_inactSec} to rounded down (({_now} - {_lastAct}) / 1000)
+
+        # ── Spieler ist NICHT AFK ──
+        if {afk::isAfk::%{_uuid}%} is not true:
+            # Prüfe ob AFK-Markierung fällig
+            if {_inactSec} >= {@afkWarnSeconds}:
+                set {afk::isAfk::%{_uuid}%} to true
+                delete {afk::activeStreak::%{_uuid}%}
+                set {afk::afkStartMs::%{_uuid}%} to {_now}
+                # Rückwirkend: Wartezeit war auch schon AFK
+                remove {@afkWarnSeconds} from {active::sincejoin::%{_uuid}%}
+                remove {@afkWarnSeconds} from {online::total::%{_uuid}%}
+                if {active::sincejoin::%{_uuid}%} < 0:
+                    set {active::sincejoin::%{_uuid}%} to 0
+                if {online::total::%{_uuid}%} < 0:
+                    set {online::total::%{_uuid}%} to 0
+                add {@afkWarnSeconds} to {online::total_afk::%{_uuid}%}
+                add {@afkWarnSeconds} to {afk::sessionAfk::%{_uuid}%}
+            else:
+                # Aktive Zeit addieren
+                add {@tickSeconds} to {active::sincejoin::%{_uuid}%}
+                add {@tickSeconds} to {online::total::%{_uuid}%}
+
+        # ── Spieler IST AFK ──
+        else:
+            # AFK-Zeit addieren
+            add {@tickSeconds} to {online::total_afk::%{_uuid}%}
+            add {@tickSeconds} to {afk::sessionAfk::%{_uuid}%}
+
+            # Kick-Check
+            if {_inactSec} >= {@afkKickSeconds}:
+                kick {_p} due to "<red>Du wurdest wegen zu langer Inaktivität gekickt."
+                continue
+
+            # Prüfe ob 30s durchgehend aktiv → AFK aufheben
+            if {afk::activeStreak::%{_uuid}%} is set:
+                set {_streakMs} to {_now} - {afk::activeStreak::%{_uuid}%}
+                if {_streakMs} >= {@activeResetSeconds} * 1000:
+                    set {afk::isAfk::%{_uuid}%} to false
+                    delete {afk::activeStreak::%{_uuid}%}
+                    delete {afk::afkStartMs::%{_uuid}%}
+            else:
+                # Kein Streak → prüfen ob gerade aktiv ist
+                if {_inactSec} < 2:
+                    set {afk::activeStreak::%{_uuid}%} to {_now}
+
+            # Streak abbrechen wenn wieder inaktiv
+            if {afk::activeStreak::%{_uuid}%} is set:
+                if {_inactSec} >= 3:
+                    delete {afk::activeStreak::%{_uuid}%}
+
+
+# ============================================================
+#  Aktivitäts-Listener
+# ============================================================
+
+# (Der on-player-move-Listener wurde entfernt — Bewegung wird jetzt
+#  performant im 10-Sekunden-Ticker erkannt, siehe oben.)
+
+on chat:
+    afk_register_activity(player)
+
+on command:
+    if player is set:
+        afk_register_activity(player)
+
+on break:
+    afk_register_activity(player)
+
+on place:
+    afk_register_activity(player)
+
+on right click:
+    afk_register_activity(player)
+
+on left click:
+    afk_register_activity(player)
+
+
+# ============================================================
+#  Join / Quit
+# ============================================================
+
+on join:
+    set {_uuid} to "%uuid of player%"
+    set {_name} to "%name of player%"
+    set {_ip} to ip of player
+
+    # Session-Variablen initialisieren
+    set {online::start::%{_uuid}%} to System.currentTimeMillis()
+    set {afk::lastActivityMs::%{_uuid}%} to System.currentTimeMillis()
+    set {afk::isAfk::%{_uuid}%} to false
+    set {afk::sessionAfk::%{_uuid}%} to 0
+    set {active::sincejoin::%{_uuid}%} to 0
+    set {online::total::%{_uuid}%} to 0
+    set {online::total_afk::%{_uuid}%} to 0
+    afk_update_position(player)
+
+    # DB: player_data upsert + joins++
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps1} to {_c}.prepareStatement("INSERT INTO player_data (uuid, name, ip_adresse, first_seen, last_seen) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE name = VALUES(name), ip_adresse = VALUES(ip_adresse), last_seen = CURRENT_TIMESTAMP")
+    {_ps1}.setString(1, {_uuid})
+    {_ps1}.setString(2, {_name})
+    {_ps1}.setString(3, {_ip})
+    {_ps1}.executeUpdate()
+    {_ps1}.close()
+    set {_ps2} to {_c}.prepareStatement("INSERT INTO onlinetime (uuid, onlinetime_aktiv, onlinetime_afk, joins) VALUES (?, 0, 0, 1) ON DUPLICATE KEY UPDATE joins = joins + 1")
+    {_ps2}.setString(1, {_uuid})
+    {_ps2}.executeUpdate()
+    {_ps2}.close()
+    {_c}.close()
+
+on quit:
+    set {_uuid} to "%uuid of player%"
+
+    set {_aktiv} to {online::total::%{_uuid}%}
+    if {_aktiv} is not set:
+        set {_aktiv} to 0
+    set {_afk} to {online::total_afk::%{_uuid}%}
+    if {_afk} is not set:
+        set {_afk} to 0
+
+    # DB: Zeiten addieren
+    set {_c} to db_conn()
+    if {_c} is not set:
+        stop
+    set {_ps1} to {_c}.prepareStatement("UPDATE player_data SET last_seen = CURRENT_TIMESTAMP WHERE uuid = ?")
+    {_ps1}.setString(1, {_uuid})
+    {_ps1}.executeUpdate()
+    {_ps1}.close()
+    set {_ps2} to {_c}.prepareStatement("INSERT INTO onlinetime (uuid, onlinetime_aktiv, onlinetime_afk) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE onlinetime_aktiv = onlinetime_aktiv + VALUES(onlinetime_aktiv), onlinetime_afk = onlinetime_afk + VALUES(onlinetime_afk)")
+    {_ps2}.setString(1, {_uuid})
+    {_ps2}.setInt(2, {_aktiv})
+    {_ps2}.setInt(3, {_afk})
+    {_ps2}.executeUpdate()
+    {_ps2}.close()
+    {_c}.close()
+
+    # Alle Session-Variablen löschen
+    wait 5 ticks
+    delete {online::start::%{_uuid}%}
+    delete {online::total::%{_uuid}%}
+    delete {online::total_afk::%{_uuid}%}
+    delete {active::sincejoin::%{_uuid}%}
+    delete {afk::lastActivityMs::%{_uuid}%}
+    delete {afk::isAfk::%{_uuid}%}
+    delete {afk::activeStreak::%{_uuid}%}
+    delete {afk::afkStartMs::%{_uuid}%}
+    delete {afk::sessionAfk::%{_uuid}%}
+    delete {afk::lastX::%{_uuid}%}
+    delete {afk::lastY::%{_uuid}%}
+    delete {afk::lastZ::%{_uuid}%}
+    delete {afk::lastYaw::%{_uuid}%}
+    delete {afk::lastPitch::%{_uuid}%}
+
+
+# ============================================================
+#  Tab-Completion
+# ============================================================
+
+on tab complete of "/onlinezeit", "/otime", "/ot" and "/onlinetime":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.admin":
+            set tab completions for position 1 to "reset" and "export"
+    if tab arg-1 is "reset":
+        if tab arg-2 is not set:
+            if player has permission "bauserver.admin":
+                set {_names::*} to names of all players
+                set tab completions for position 2 to {_names::*}
+
+
+# ============================================================
+#  /onlinezeit (Hauptbefehl)
+# ============================================================
+
+command /onlinezeit [<text>] [<text>]:
+    aliases: otime, ot, onlinetime
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+
+        # ── Ohne Argument ──
+        if arg-1 is not set:
+            if player is not set:
+                prefix_sender(sender, "<red>Dieser Befehl ist nur ingame verfügbar.")
+                stop
+            # Admin → GUI
+            if player has permission "bauserver.admin":
+                otime_open_gui(player)
+                stop
+            # Team → Eigene Kurzinfo
+            otime_show(sender, player)
+            stop
+
+        # ── export (Admin) ──
+        if arg-1 is "export":
+            if sender does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            otime_export(sender)
+            stop
+
+        # ── reset <Spieler> (Admin) ──
+        if arg-1 is "reset":
+            if sender does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix_sender(sender, "<green>/onlinezeit reset <Spieler>")
+                stop
+            set {_target} to arg-2 parsed as offlineplayer
+            if {_target} is not set:
+                prefix_sender(sender, "<red>Spieler nicht gefunden.")
+                stop
+            otime_reset(sender, {_target})
+            stop
+
+        # ── <Spieler> → Info anzeigen ──
+        set {_target} to arg-1 parsed as offlineplayer
+
+        if {_target} has played before:
+            otime_show(sender, {_target})
+        else if {_target} is online:
+            otime_show(sender, {_target})
+        else:
+            prefix_sender(sender, "<red>Spieler nicht gefunden.")
+
+
+# ============================================================
+#  Info-Anzeige
+# ============================================================
+
+function otime_show(s: command sender, t: offline player):
+    set {_uuid} to "%uuid of {_t}%"
+
+    # DB lesen
+    set {_dbAktiv} to 0
+    set {_dbAfk} to 0
+    set {_joins} to 0
+    set {_first} to "-"
+    set {_last} to "-"
+    set {_name} to "%{_t}%"
+
+    set {_c} to db_conn()
+    if {_c} is not set:
+        prefix_sender({_s}, "<red>Datenbankverbindung fehlgeschlagen.")
+        stop
+
+    set {_ps1} to {_c}.prepareStatement("SELECT onlinetime_aktiv, onlinetime_afk, joins FROM onlinetime WHERE uuid = ?")
+    {_ps1}.setString(1, {_uuid})
+    set {_rs1} to {_ps1}.executeQuery()
+    if {_rs1}.next():
+        set {_dbAktiv} to {_rs1}.getInt("onlinetime_aktiv")
+        set {_dbAfk} to {_rs1}.getInt("onlinetime_afk")
+        set {_joins} to {_rs1}.getInt("joins")
+    {_rs1}.close()
+    {_ps1}.close()
+
+    set {_ps2} to {_c}.prepareStatement("SELECT name, first_seen, last_seen FROM player_data WHERE uuid = ?")
+    {_ps2}.setString(1, {_uuid})
+    set {_rs2} to {_ps2}.executeQuery()
+    if {_rs2}.next():
+        set {_name} to {_rs2}.getString("name")
+        set {_first} to {_rs2}.getString("first_seen")
+        set {_last} to {_rs2}.getString("last_seen")
+    {_rs2}.close()
+    {_ps2}.close()
+    {_c}.close()
+
+    # Aktuelle Session dazurechnen falls online
+    set {_sessAktiv} to 0
+    set {_sessAfk} to 0
+    if {_t} is online:
+        set {_sessAktiv} to {online::total::%{_uuid}%}
+        if {_sessAktiv} is not set:
+            set {_sessAktiv} to 0
+        set {_sessAfk} to {online::total_afk::%{_uuid}%}
+        if {_sessAfk} is not set:
+            set {_sessAfk} to 0
+
+    set {_aktiv} to {_dbAktiv} + {_sessAktiv}
+    set {_afk} to {_dbAfk} + {_sessAfk}
+    set {_gesamt} to {_aktiv} + {_afk}
+
+    # ── Team-Ansicht (nur bauserver.team) ──
+    # Zeigt bewusst NUR die zusammengerechnete Onlinezeit,
+    # keine getrennte Aktiv-/AFK-Zeit.
+    if {_s} does not have permission "bauserver.admin":
+        send "" to {_s}
+        send "<dark_gray><strikethrough>                                        </strikethrough>" to {_s}
+        prefix_sender({_s}, "<gray>Name: <yellow>%{_name}%")
+        prefix_sender({_s}, "<gray>Gesamte Onlinezeit: <green>%secsToTageStdMin({_gesamt})%")
+        send "<dark_gray><strikethrough>                                        </strikethrough>" to {_s}
+        stop
+
+    # ── Admin-Ansicht (vollständig) ──
+    set {_activeNowTxt} to "-"
+    set {_afkNowTxt} to ""
+    set {_world} to "-"
+    set {_isAfkNow} to false
+
+    if {_t} is online:
+        set {_onlinePlayer} to Bukkit.getPlayer(UUID.fromString({_uuid}))
+        if {_onlinePlayer} is set:
+            set {_world} to name of world of {_onlinePlayer}
+
+        set {_sessActiveDsp} to {active::sincejoin::%{_uuid}%}
+        if {_sessActiveDsp} is not set:
+            set {_sessActiveDsp} to 0
+        set {_activeNowTxt} to secsToDHM({_sessActiveDsp})
+
+        if {afk::isAfk::%{_uuid}%} is true:
+            set {_isAfkNow} to true
+            set {_sessAfkDsp} to {afk::sessionAfk::%{_uuid}%}
+            if {_sessAfkDsp} is not set:
+                set {_sessAfkDsp} to 0
+            set {_afkNowTxt} to secsToDHM({_sessAfkDsp})
+
+    send "" to {_s}
+    send "<dark_gray><strikethrough>                                        </strikethrough>" to {_s}
+    prefix_sender({_s}, "<gray>Name: <yellow>%{_name}%")
+    prefix_sender({_s}, "<gray>Anzahl der Verbindungen: <yellow>%{_joins}%")
+    prefix_sender({_s}, "<gray>Aktuelles Projekt: <yellow>%{_world}%")
+    prefix_sender({_s}, "<gray>Aktive Session: <green>%{_activeNowTxt}%")
+    if {_isAfkNow} is true:
+        prefix_sender({_s}, "<gray>AFK Session: <red>%{_afkNowTxt}%")
+    prefix_sender({_s}, "<gray>Erster Login: <yellow>%{_first}%")
+    prefix_sender({_s}, "<gray>Letzter Login: <yellow>%{_last}%")
+    prefix_sender({_s}, "<gray>Aktiv Zeit: <green>%secsToDHM({_aktiv})% <gray>- AFK: <red>%secsToDHM({_afk})%")
+    prefix_sender({_s}, "<gray>Gesamt Zeit: <green>%secsToFull({_gesamt})%")
+    send "<dark_gray><strikethrough>                                        </strikethrough>" to {_s}
+
+
+# ============================================================
+#  Reset
+# ============================================================
+
+function otime_reset(s: command sender, t: offline player):
+    set {_uuid} to "%uuid of {_t}%"
+    set {_name} to "%{_t}%"
+
+    set {_c} to db_conn()
+    if {_c} is not set:
+        prefix_sender({_s}, "<red>Datenbankverbindung fehlgeschlagen.")
+        stop
+
+    set {_ps} to {_c}.prepareStatement("UPDATE onlinetime SET onlinetime_aktiv = 0, onlinetime_afk = 0, joins = 0 WHERE uuid = ?")
+    {_ps}.setString(1, {_uuid})
+    {_ps}.executeUpdate()
+    {_ps}.close()
+    {_c}.close()
+
+    # Session-Variablen zurücksetzen falls online
+    if {_t} is online:
+        set {online::total::%{_uuid}%} to 0
+        set {online::total_afk::%{_uuid}%} to 0
+        set {active::sincejoin::%{_uuid}%} to 0
+        set {afk::sessionAfk::%{_uuid}%} to 0
+
+    prefix_sender({_s}, "<gray>Onlinezeit von <green>%{_name}% <gray>wurde zurückgesetzt.")
+
+
+# ============================================================
+#  Export (YML)
+# ============================================================
+
+function otime_export(s: command sender):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        prefix_sender({_s}, "<red>Datenbankverbindung fehlgeschlagen.")
+        stop
+
+    set {_s2} to {_c}.createStatement()
+    set {_rs} to {_s2}.executeQuery("SELECT o.uuid, p.name, o.onlinetime_aktiv, o.onlinetime_afk, o.joins, p.first_seen, p.last_seen FROM onlinetime o LEFT JOIN player_data p ON o.uuid = p.uuid ORDER BY p.name")
+
+    set {_lines} to "# Flunar Onlinezeit Export%nl%"
+    set {_lines} to "%{_lines}%# Erstellt am: %now%%nl%%nl%"
+
+    while {_rs}.next():
+        set {_name} to {_rs}.getString("name")
+        set {_uuid} to {_rs}.getString("uuid")
+        set {_aktiv} to {_rs}.getInt("onlinetime_aktiv")
+        set {_afk} to {_rs}.getInt("onlinetime_afk")
+        set {_j} to {_rs}.getInt("joins")
+        set {_fs} to {_rs}.getString("first_seen")
+        set {_ls} to {_rs}.getString("last_seen")
+        set {_gesamt} to {_aktiv} + {_afk}
+
+        set {_lines} to "%{_lines}%%{_name}%:%nl%"
+        set {_lines} to "%{_lines}%  uuid: '%{_uuid}%'%nl%"
+        set {_lines} to "%{_lines}%  joins: %{_j}%%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_aktiv_sek: %{_aktiv}%%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_aktiv: '%secsToDHM({_aktiv})%'%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_afk_sek: %{_afk}%%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_afk: '%secsToDHM({_afk})%'%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_gesamt_sek: %{_gesamt}%%nl%"
+        set {_lines} to "%{_lines}%  onlinetime_gesamt: '%secsToFull({_gesamt})%'%nl%"
+        set {_lines} to "%{_lines}%  first_seen: '%{_fs}%'%nl%"
+        set {_lines} to "%{_lines}%  last_seen: '%{_ls}%'%nl%%nl%"
+
+    {_rs}.close()
+    {_s2}.close()
+    {_c}.close()
+
+    # Datei schreiben
+    set {_dir} to new File("plugins/Skript/exports")
+    {_dir}.mkdirs()
+    set {_file} to new File("plugins/Skript/exports/onlinezeit_export.yml")
+    set {_fw} to new FileWriter({_file})
+    {_fw}.write({_lines})
+    {_fw}.close()
+
+    prefix_sender({_s}, "<green>Export abgeschlossen!")
+    prefix_sender({_s}, "<gray>Datei: <yellow>plugins/Skript/exports/onlinezeit_export.yml")
+
+
+# ============================================================
+#  GUI — Alle registrierten Spieler (Admin)
+#  Kompakter Datensatz: 1 Variable pro Spieler statt 7
+#  Format: "name;;uuid;;aktiv;;afk;;gesamt;;joins;;last"
+#  Kopf-Klick → Detail-GUI (Reset / Komplett löschen, mit Abfrage)
+# ============================================================
+
+function otime_open_gui(p: player):
+    set {_uuid_p} to "%uuid of {_p}%"
+    gui_open({_p})
+    otime_cleanup_gui({_uuid_p})
+    otime_load_gui_data({_p})
+    otime_open_gui_page({_p}, 1)
+
+function otime_load_gui_data(p: player):
+    set {_uuid_p} to "%uuid of {_p}%"
+
+    set {_c} to db_conn()
+    if {_c} is not set:
+        prefix({_p}, "<red>Datenbankverbindung fehlgeschlagen.")
+        stop
+
+    set {_s} to {_c}.createStatement()
+    set {_rs} to {_s}.executeQuery("SELECT o.uuid, COALESCE(p.name, 'Unbekannt') AS player_name, o.onlinetime_aktiv, o.onlinetime_afk, o.joins, p.last_seen FROM onlinetime o LEFT JOIN player_data p ON o.uuid = p.uuid ORDER BY (o.onlinetime_aktiv + o.onlinetime_afk) DESC")
+
+    set {_count} to 0
+    while {_rs}.next():
+        set {_name} to {_rs}.getString("player_name")
+        set {_tuuid} to {_rs}.getString("uuid")
+        set {_aktiv} to {_rs}.getInt("onlinetime_aktiv")
+        set {_afk} to {_rs}.getInt("onlinetime_afk")
+        set {_j} to {_rs}.getInt("joins")
+        set {_last} to {_rs}.getString("last_seen")
+        if {_last} is not set:
+            set {_last} to "Unbekannt"
+
+        # Aktuelle Session addieren falls online
+        if {online::start::%{_tuuid}%} is set:
+            set {_sA} to {online::total::%{_tuuid}%}
+            if {_sA} is not set:
+                set {_sA} to 0
+            set {_sF} to {online::total_afk::%{_tuuid}%}
+            if {_sF} is not set:
+                set {_sF} to 0
+            add {_sA} to {_aktiv}
+            add {_sF} to {_afk}
+
+        set {_gesamt} to {_aktiv} + {_afk}
+
+        set {otgui::%{_uuid_p}%::%{_count}%} to "%{_name}%;;%{_tuuid}%;;%{_aktiv}%;;%{_afk}%;;%{_gesamt}%;;%{_j}%;;%{_last}%"
+        add 1 to {_count}
+
+    {_rs}.close()
+    {_s}.close()
+    {_c}.close()
+    set {otgui::%{_uuid_p}%::count} to {_count}
+
+function otime_open_gui_page(p: player, page: number):
+    set {_uuid_p} to "%uuid of {_p}%"
+
+    set {_count} to {otgui::%{_uuid_p}%::count}
+    if {_count} is not set:
+        set {_count} to 0
+
+    # Seiten berechnen (45 Köpfe pro Seite)
+    set {_perPage} to 45
+    set {_maxPages} to rounded up ({_count} / {_perPage})
+    if {_maxPages} < 1:
+        set {_maxPages} to 1
+    if {_page} > {_maxPages}:
+        set {_page} to {_maxPages}
+    if {_page} < 1:
+        set {_page} to 1
+
+    set {_inv} to chest inventory with 6 rows named "Onlinezeiten (Seite %{_page}%/%{_maxPages}%)"
+
+    set {_start} to ({_page} - 1) * {_perPage}
+    set {_end} to {_start} + {_perPage}
+    if {_end} > {_count}:
+        set {_end} to {_count}
+
+    # Spielerköpfe (Slot 0–44)
+    set {_slot} to 0
+    set {_i} to {_start}
+    while {_i} < {_end}:
+        set {_data} to {otgui::%{_uuid_p}%::%{_i}%}
+        if {_data} is set:
+            set {_parts::*} to {_data} split at ";;"
+            set {_n} to {_parts::1}
+            set {_tuuid} to {_parts::2}
+            set {_aktiv} to {_parts::3} parsed as number
+            set {_afk} to {_parts::4} parsed as number
+            set {_gesamt} to {_parts::5} parsed as number
+            set {_j} to {_parts::6}
+            set {_last} to {_parts::7}
+
+            set {_skull} to player head named "<yellow>%{_n}%"
+            set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_tuuid}))
+            set skull owner of {_skull} to {_op}
+            set lore of {_skull} to "<gray>Gesamt: <green>%secsToFull({_gesamt})%", "<gray>Aktiv: <green>%secsToDHM({_aktiv})% <gray>| AFK: <red>%secsToDHM({_afk})%", "<gray>Verbindungen: <yellow>%{_j}%", "<gray>Letzter Login: <yellow>%{_last}%", "", "<aqua>Klick: Verwalten <dark_gray>(Reset / Löschen)"
+            set slot {_slot} of {_inv} to {_skull}
+        add 1 to {_slot}
+        add 1 to {_i}
+
+    # Navigations-Leiste (Slots 45–53)
+    set slot (all integers from 45 to 53) of {_inv} to gray stained glass pane named " "
+    if {_page} > 1:
+        set slot 45 of {_inv} to arrow named "<yellow>◀ Vorherige Seite" with lore "<gray>Seite %{_page} - 1%"
+    set slot 49 of {_inv} to paper named "<gold>Seite %{_page}% / %{_maxPages}%" with lore "<gray>%{_count}% Spieler insgesamt"
+    if {_page} < {_maxPages}:
+        set slot 53 of {_inv} to arrow named "<yellow>Nächste Seite ▶" with lore "<gray>Seite %{_page} + 1%"
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid_p}%} to "onlinezeit"
+    set {otgui::%{_uuid_p}%::page} to {_page}
+
+
+# ── Detail-GUI: Verwaltung eines Spielers ──
+function otime_open_detail(p: player, data: text):
+    set {_uuid_p} to "%uuid of {_p}%"
+    set {_parts::*} to {_data} split at ";;"
+    set {_n} to {_parts::1}
+    set {_tuuid} to {_parts::2}
+    set {_aktiv} to {_parts::3} parsed as number
+    set {_afk} to {_parts::4} parsed as number
+    set {_gesamt} to {_parts::5} parsed as number
+    set {_j} to {_parts::6}
+    set {_last} to {_parts::7}
+
+    set {_inv} to chest inventory with 3 rows named "<red>Onlinezeit: %{_n}%"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_skull} to player head named "<yellow><bold>%{_n}%"
+    set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_tuuid}))
+    set skull owner of {_skull} to {_op}
+    set lore of {_skull} to "<gray>Gesamt: <green>%secsToFull({_gesamt})%", "<gray>Aktiv: <green>%secsToDHM({_aktiv})% <gray>| AFK: <red>%secsToDHM({_afk})%", "<gray>Verbindungen: <yellow>%{_j}%", "<gray>Letzter Login: <yellow>%{_last}%"
+    set slot 4 of {_inv} to {_skull}
+
+    set {_reset} to orange concrete named "<gold><bold>Zeiten zurücksetzen"
+    set lore of {_reset} to "<gray>Setzt Aktiv-, AFK-Zeit und", "<gray>Verbindungen auf <white>0<gray>.", "<dark_gray>Der Spieler bleibt registriert.", "", "<red>⚠ Mit Sicherheitsabfrage"
+    set slot 11 of {_inv} to {_reset}
+
+    set {_del} to tnt named "<red><bold>Komplett löschen"
+    set lore of {_del} to "<gray>Entfernt den Spieler vollständig", "<gray>aus <white>onlinetime <gray>und <white>player_data<gray>.", "", "<red>⚠ Mit Sicherheitsabfrage"
+    set slot 15 of {_inv} to {_del}
+
+    set {_back} to arrow named "<yellow>◀ Zurück zur Übersicht"
+    set slot 22 of {_inv} to {_back}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid_p}%} to "onlinezeit_detail"
+    set {otgui.sel::%{_uuid_p}%} to {_data}
+
+
+# ── Sicherheitsabfrage (Reset / Löschen) ──
+function otime_open_confirm(p: player, action: text):
+    set {_uuid_p} to "%uuid of {_p}%"
+    set {_data} to {otgui.sel::%{_uuid_p}%}
+    set {_parts::*} to {_data} split at ";;"
+    set {_n} to {_parts::1}
+
+    if {_action} is "delete":
+        set {_inv} to chest inventory with 3 rows named "<red>Spieler wirklich löschen?"
+    else:
+        set {_inv} to chest inventory with 3 rows named "<gold>Zeiten wirklich zurücksetzen?"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_frage} to oak sign named "<white><bold>%{_n}%"
+    if {_action} is "delete":
+        set lore of {_frage} to "<gray>Spieler <red>komplett aus der Datenbank", "<gray>löschen? <dark_gray>(onlinetime + player_data)", "", "<red>Das kann nicht rückgängig gemacht werden!"
+    else:
+        set lore of {_frage} to "<gray>Aktiv-, AFK-Zeit und Verbindungen", "<gray>auf <white>0 <gray>zurücksetzen?", "", "<red>Das kann nicht rückgängig gemacht werden!"
+    set slot 13 of {_inv} to {_frage}
+
+    if {_action} is "delete":
+        set {_ja} to lime concrete named "<green><bold>Ja, löschen"
+    else:
+        set {_ja} to lime concrete named "<green><bold>Ja, zurücksetzen"
+    set slot 11 of {_inv} to {_ja}
+
+    set {_nein} to red concrete named "<red><bold>Abbrechen"
+    set lore of {_nein} to "<gray>Zurück zur Verwaltung"
+    set slot 15 of {_inv} to {_nein}
+
+    open {_inv} to {_p}
+    set {gui::%{_uuid_p}%} to "onlinezeit_confirm"
+    set {otgui.action::%{_uuid_p}%} to {_action}
+
+
+# ── Spieler komplett aus der Datenbank löschen ──
+function otime_delete(s: command sender, tuuid: text, name: text):
+    set {_c} to db_conn()
+    if {_c} is not set:
+        prefix_sender({_s}, "<red>Datenbankverbindung fehlgeschlagen.")
+        stop
+    set {_ps1} to {_c}.prepareStatement("DELETE FROM onlinetime WHERE uuid = ?")
+    {_ps1}.setString(1, {_tuuid})
+    {_ps1}.executeUpdate()
+    {_ps1}.close()
+    set {_ps2} to {_c}.prepareStatement("DELETE FROM player_data WHERE uuid = ?")
+    {_ps2}.setString(1, {_tuuid})
+    {_ps2}.executeUpdate()
+    {_ps2}.close()
+    {_c}.close()
+
+    # Laufende Session nullen, falls der Spieler gerade online ist
+    if {online::start::%{_tuuid}%} is set:
+        set {online::total::%{_tuuid}%} to 0
+        set {online::total_afk::%{_tuuid}%} to 0
+        set {active::sincejoin::%{_tuuid}%} to 0
+        set {afk::sessionAfk::%{_tuuid}%} to 0
+
+    prefix_sender({_s}, "<gray>Spieler <green>%{_name}% <gray>wurde <red>komplett <gray>aus der Datenbank gelöscht.")
+    send "[Flunar-Onlinetime] %{_s}% hat %{_name}% (%{_tuuid}%) aus der Datenbank gelöscht." to console
+
+
+# ============================================================
+#  Click-Handler — Onlinezeit-GUIs
+# ============================================================
+
+on inventory click:
+    set {_uuid} to "%uuid of event-player%"
+
+    # ── Übersicht (Köpfe + Navigation) ──
+    if {gui::%{_uuid}%} is "onlinezeit":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        set {_p} to event-player
+        if {_p} does not have permission "bauserver.admin":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+        set {_slot} to index of event-slot
+        set {_page} to {otgui::%{_uuid}%::page}
+        if {_page} is not set:
+            set {_page} to 1
+
+        # Navigation (Reihe 6)
+        if {_slot} is 45:
+            if event-item is arrow:
+                gui_nav({_p})
+                set {otgui::%{_uuid}%::switching} to true
+                otime_open_gui_page({_p}, {_page} - 1)
+            stop
+        if {_slot} is 53:
+            if event-item is arrow:
+                gui_nav({_p})
+                set {otgui::%{_uuid}%::switching} to true
+                otime_open_gui_page({_p}, {_page} + 1)
+            stop
+        if {_slot} >= 45:
+            stop
+
+        # Kopf-Klick → Detail-GUI
+        if event-item is player head:
+            gui_click({_p})
+            set {_idx} to ({_page} - 1) * 45 + {_slot}
+            set {_data} to {otgui::%{_uuid}%::%{_idx}%}
+            if {_data} is not set:
+                stop
+            set {otgui::%{_uuid}%::switching} to true
+            otime_open_detail({_p}, {_data})
+        stop
+
+    # ── Detail-Menü ──
+    if {gui::%{_uuid}%} is "onlinezeit_detail":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        set {_p} to event-player
+        if {_p} does not have permission "bauserver.admin":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+        set {_slot} to index of event-slot
+
+        # Zeiten zurücksetzen → Sicherheitsabfrage
+        if {_slot} is 11:
+            gui_click({_p})
+            set {otgui::%{_uuid}%::switching} to true
+            otime_open_confirm({_p}, "reset")
+            stop
+        # Komplett löschen → Sicherheitsabfrage
+        if {_slot} is 15:
+            gui_click({_p})
+            set {otgui::%{_uuid}%::switching} to true
+            otime_open_confirm({_p}, "delete")
+            stop
+        # Zurück zur Übersicht
+        if {_slot} is 22:
+            if event-item is arrow:
+                gui_nav({_p})
+                set {_page} to {otgui::%{_uuid}%::page}
+                if {_page} is not set:
+                    set {_page} to 1
+                set {otgui::%{_uuid}%::switching} to true
+                otime_open_gui_page({_p}, {_page})
+            stop
+        stop
+
+    # ── Sicherheitsabfrage ──
+    if {gui::%{_uuid}%} is "onlinezeit_confirm":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        set {_p} to event-player
+        if {_p} does not have permission "bauserver.admin":
+            noperm({_p})
+            close inventory of {_p}
+            stop
+        set {_slot} to index of event-slot
+
+        set {_data} to {otgui.sel::%{_uuid}%}
+        if {_data} is not set:
+            close inventory of {_p}
+            stop
+        set {_parts::*} to {_data} split at ";;"
+        set {_action} to {otgui.action::%{_uuid}%}
+
+        # Abbrechen → zurück ins Detail-Menü
+        if {_slot} is 15:
+            gui_cancel({_p})
+            set {otgui::%{_uuid}%::switching} to true
+            otime_open_detail({_p}, {_data})
+            stop
+
+        # Bestätigen
+        if {_slot} is 11:
+            gui_confirm({_p})
+            if {_action} is "reset":
+                set {_op} to Bukkit.getOfflinePlayer(UUID.fromString({_parts::2}))
+                otime_reset({_p}, {_op})
+            else if {_action} is "delete":
+                otime_delete({_p}, {_parts::2}, {_parts::1})
+            else:
+                stop
+            delete {otgui.action::%{_uuid}%}
+            delete {otgui.sel::%{_uuid}%}
+            # Übersicht mit frischen Daten neu öffnen
+            otime_cleanup_gui({_uuid})
+            otime_load_gui_data({_p})
+            set {otgui::%{_uuid}%::switching} to true
+            otime_open_gui_page({_p}, 1)
+            stop
+        stop
+
+
+on inventory close:
+    set {_uuid} to "%uuid of event-player%"
+    if {gui::%{_uuid}%} is "onlinezeit" or "onlinezeit_detail" or "onlinezeit_confirm":
+        # Nicht aufräumen bei Seiten-/Menüwechsel
+        if {otgui::%{_uuid}%::switching} is true:
+            delete {otgui::%{_uuid}%::switching}
+            stop
+        otime_cleanup_gui({_uuid})
+        delete {gui::%{_uuid}%}
+
+function otime_cleanup_gui(uuid: text):
+    delete {otgui::%{_uuid}%::*}
+    delete {otgui.sel::%{_uuid}%}
+    delete {otgui.action::%{_uuid}%}

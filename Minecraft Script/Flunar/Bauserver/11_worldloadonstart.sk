@@ -1,0 +1,28 @@
+# ============================================================
+#  Autoload — Welten beim Serverstart laden
+# ============================================================
+
+on load:
+    autoload_cache_reload()
+    set {_count} to 0
+    loop {autoload.worlds::*}:
+        set {_weltName} to loop-value
+        if {_weltName} is not set:
+            continue
+        set {_w} to loaded_world_by_clean_name({_weltName})
+        if {_w} is set:
+            send "[Flunar-AutoLoad] Welt '%{_weltName}%' bereits geladen." to console
+            add 1 to {_count}
+            continue
+        send "[Flunar-AutoLoad] Lade Welt '%{_weltName}%'..." to console
+        set {_w} to create_project_world({_weltName}, "normal")
+        if {_w} is set:
+            add 1 to {_count}
+        else:
+            send "[Flunar-AutoLoad] FEHLER: Welt '%{_weltName}%' konnte nicht geladen werden!" to console
+    send "[Flunar-AutoLoad] %{_count}% Welt(en) vorgeladen." to console
+
+
+
+
+

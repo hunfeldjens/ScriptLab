@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# IntelliJ IDEA and other IDE metadata
+.idea/
+*.iml
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime and temporary files
+*.log
+*.pid
+*.tmp
+

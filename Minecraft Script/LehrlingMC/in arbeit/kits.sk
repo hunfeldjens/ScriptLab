@@ -1,0 +1,39 @@
+command /kit [<text>]:
+    trigger:
+        if arg-1 is set:
+            if arg-1 is "starter":
+                if difference between {cooldown_kit_starter::%player%} and now < 8760 hours:
+                    send "%{server_prefix}%Du hast dieses Kit bereits beansprucht" to player
+                else:
+                    give player pickaxe
+                    give player axe
+                    give player shovel
+                    give player sword
+                    give player chestplate
+                    give player boots
+                    give player helmet
+                    give player leggings
+                    send "%{server_prefix}%Du hast das &fStarter-Kit &7angefordert." to player
+                    set {cooldown_kit_starter::%player%} to now
+            if arg-1 is "essen":
+                if difference between {cooldown_kit_food::%player%} and now < 1 hour:
+                    send "%{server_prefix}%Bitte warte einen Moment." to player
+                    send "%{server_prefix}%Alle Kits können jede Stunde nur einmal angefordert werden." to player
+                else:
+                    give player 4 bread
+                    give player 4 apple
+                    give player 4 baked potato
+                    send "%{server_prefix}%Du hast das &fEssens-Kit &7angefordert." to player
+                    set {cooldown_kit_food::%player%} to now
+
+
+command /kits:
+    trigger:
+        send "%{server_prefix}%Folgende Kits stehen zur Auswahl&8:" to player
+        send "&8> &fStarter&7, &fEssen" to player
+
+
+
+function clearChat(p: player):
+    loop 100 times:
+        send "" to {_p}

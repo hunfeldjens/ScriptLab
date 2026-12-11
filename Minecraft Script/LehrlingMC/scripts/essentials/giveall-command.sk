@@ -1,0 +1,16 @@
+on load:
+    set {server_prefix} to "&4System &7» "
+
+command /giveall:
+    permission: spigot.system.give.all
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        set {_giveall.item} to held item of player
+        if {_giveall.item} is not air:
+            give {_giveall.item} to all players
+            set {_giveall.item} to raw name of {_giveall.item} in uppercase
+            replace all "minecraft:" with "" in {_giveall.item}
+            replace all "_" with " " in {_giveall.item}
+            send "%{server_prefix}%&7Alle Spieler haben&7: &7""&a&l%{_giveall.item}%&7"" &7erhalten." to all players
+        else:
+            send "%{server_prefix}%&7Halte das Item, welches du den Spielern geben möchtest, in deiner Hand."

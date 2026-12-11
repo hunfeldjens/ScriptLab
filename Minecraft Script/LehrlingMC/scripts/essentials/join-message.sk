@@ -1,0 +1,14 @@
+
+#on join:
+#	player has played before
+#	set join message to "&e[&a+&e] &7%player%"
+
+#on quit:
+#	set quit message to "&e[&c-&e] &7%player%"
+
+
+on join:
+	set join message to ""
+
+on quit:
+	set quit message to ""

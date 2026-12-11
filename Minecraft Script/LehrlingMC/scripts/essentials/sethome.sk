@@ -1,0 +1,33 @@
+command /sethome <text>:
+	permission: spigot.system.temphome
+	usage: &4System &7» &a/sethome&7 <&atext&7>
+	trigger:
+		if arg 1 is set:
+			set {home.%arg-1%} to position of player
+			send "&4System &7» &7Du&7 hast den Home &a%arg-1%&7 gesetzt!"
+			send "&4System &7» &7Dies ist ein Farmwelt Home der beim Map-reset gelöscht wird!"
+			
+		if arg 1 is not set:
+			send "&4System &7» &7Bitte benutze:&a /sethome &7<&aname&7>&a!"
+
+command /home <text>:
+	permission: spigot.system.temphome
+	usage: &4System &7» &7/home <name>
+	trigger:
+		if arg 1 is set:
+			teleport player to {home.%arg-1%}
+			send "&4System &7» &7Du&7 wurdest zu deinem Home &a%arg-1%&7 teleportiert."
+			
+		if arg 1 is not set:
+			send "&4System &7» &7Bitte benutze:&a /home &7<&aname&7>!"
+
+command /delhome <text>:	
+	permission: spigot.system.temphome
+	usage: &7/&cdelhome&7 <&ctext&7>
+	trigger:
+		if arg 1 is set:
+			delete {home.%arg-1%}
+			send "&4System &7» &7Das Home &a%arg-1%&7 wurde &agelöscht."
+			
+		if arg 1 is not set:
+			send "&4System &7» &7Bitte benutze:&a /delhome &7<&aname&7>!"

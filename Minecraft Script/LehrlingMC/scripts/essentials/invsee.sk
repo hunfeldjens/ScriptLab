@@ -1,0 +1,11 @@
+command /invsee [<player>]:
+    permission: spigot.system.invsee
+    permission message: &cNur Operatoren können diesen Befehl ausführen.
+    trigger:
+        open arg-1's inventory to player
+
+command /ecsee [<player>]:
+    permission: spigot.system.invsee
+    permission message: &cNur Operatoren können diesen Befehl ausführen.
+    trigger:
+        open arg-1's enderchest to player

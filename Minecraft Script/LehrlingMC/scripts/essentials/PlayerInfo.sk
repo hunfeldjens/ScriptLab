@@ -1,0 +1,32 @@
+options:
+	Prefix: &4System &7»
+	Servername: &6LehrlingMC
+	KeineRechte: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+
+command /userrinfo <player>:
+	executable by: player
+	aliases: uinfo
+	permission: spigot.system.userinfo
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		send "{@Prefix} &7Spielername&f: &e%arg 1%" to player
+		send "{@Prefix} &7Spieler UUID&f: &e%arg 1's uuid%" to player
+		send "{@Prefix} &7Ping&f: &e%arg 1's ping%&7ms" to player
+		send "{@Prefix} &7IPv4-Adresse&f: &e%arg 1's ip%&7" to player
+
+command /pingplayer <player>:
+	executable by: player
+	aliases: ms
+	permission: spigot.system.ping
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		if arg 1 is not set:
+			send "" to player
+			send "{@Prefix} &7Bitte nutze /Ping <spieler>" to player
+			send ""
+		if arg 1 is set:
+			send "" to player
+			send "{@Prefix} &7Ping&f: &e%arg 1's ping%&7ms" to player
+			send ""
+
+

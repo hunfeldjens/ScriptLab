@@ -1,0 +1,221 @@
+####### Join und Leave Nachricht  #######
+on join:
+	#set join message to ""
+    set join message to "&e[&a+&e] &7%player%"
+
+on quit:
+	#set quit message to ""
+    set quit message to "&e[&c-&e] &7%player%"
+
+####### TPA-Befehl  #######
+on load:
+    set {server_title} to "&6PixelHöhle.de"
+    set {server_prefix} to "&4System &7» "
+    set {server_prefix_stripped} to "PixelHöhle.de"
+
+command /tpa [<player>]:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        set {_p} to arg-1 
+        set {_u} to uuid of arg-1
+        if arg-1 is set:
+            if {_p} is online:
+                if {_p} is not player:
+                    if {request::player::%{_u}%} is set:
+                        send "%{server_prefix}%&7Dieser Spieler hat zurzeit eine aktive Teleport-Anfrage." to player
+                        stop
+                    send "%{server_prefix}%&f%player% &7möchte sich zu dir teleportern.%nl%&7&o(/tpaccept um die Anfrage anzunehmen.)%nl%|- läuft ab in 30 Sekunden." to {_p}
+                    send formatted " <command:/tpaccept>&a[ANNEHMEN] <command:/tpadeny>&c[ABLEHNEN]" to {_p}
+                    send "%{server_prefix}%&7Du hast eine Teleport-Anfrage an &a%{_p}% &7gesendet. &7&o(läuft ab in 30 Sekunden.)" to player
+                    set {request::player::%{_u}%} to player
+                    wait 30 seconds
+                    if {request::player::%{_u}%} is set:
+                        delete {request::player::%{_u}%}
+                        send "%{server_prefix}%&7Deine Teleport-Anfrage nach &a%{_p}% &7ist abgelaufen oder wurde abgelehnt.." to player
+                        send "%{server_prefix}%&7Die Teleport-Anfrage von &a%player% &7ist abgelaufen." to {_p}
+                else:
+                    send "%{server_prefix}%&cDu kannst dich nicht zu dir teleportieren." to player
+            else:
+                send "%{server_prefix}%&cGewählter Spieler nicht online." to player
+        else:
+            send "%{server_prefix}%&7Bitte überprüfe deine Argumente." to player
+
+command /tpaccept:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        set {_u} to uuid of player
+        if {request::player::%{_u}%} is set:
+            set {_p} to {request::player::%{_u}%}
+            if {_p} is online:
+                teleport {_p} to location of player
+                send "%{server_prefix}%&7Deine Teleport-Anfrage an &a%player% &7wurde angenommen." to {_p}
+                send "%{server_prefix}%&7Du hast die Teleport-Anfrage von &a%{_p}% &7angenommen." to player
+                delete {request::player::%{_u}%}
+            else:
+                send "%{server_prefix}%&cDieser Spieler ist nicht mehr online."
+        else:
+            send "%{server_prefix}%&cDu hast keine aktive Teleport-Anfrage." to player
+
+command /tpadeny:
+    permission: spigot.system.tpa
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "%{server_prefix}%Die Anfrage wird in &f30 Sekunden &7abgelehnt." to player
+
+####### Vanish / Unsichbar command #######
+options:
+	prefix: &4System &7»  
+	vanish-permission: spigot.system.vanish
+	#join-message: &7
+	#leave-message: &7
+
+command /vanish:
+	permission: {@vanish-permission}
+	trigger:
+		if {vanish.%player%} is true:
+			set {vanish.%player%} to false
+			#broadcast "{@join-message}"
+			reveal player to all players
+			add 1 to {players.online}
+			loop all players:
+				if loop-player has permission "{@vanish-permission}":
+					send "&4System &7» &a%player% &aunvanished." to loop-player
+		else:
+			set {vanish.%player%} to true
+			#broadcast "{@leave-message}"
+			hide player from all players
+			remove 1 from {players.online}
+			loop all players:
+				if loop-player has permission "spigot.system.vanish":
+					send "&4System &7» &a%player% &cvanished." to loop-player
+					reveal player to loop-players
+
+####### Fliegen #######
+command /fly:
+    permission: spigot.system.fly
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        if player's flight mode is false:
+            set player's flight mode to true
+            send "%{server_prefix}%&7Dein Flugmodus wurde &aaktiviert."
+        else:
+            set player's flight mode to false
+            send "%{server_prefix}%&7Dein Flugmodus wurde &cdeaktiviert."
+
+on teleport:
+    set {back::%player%} to location of player
+
+on death:
+    set {back::%victim%} to location of victim    
+
+####### /back / zurück  #######
+command /back:
+    permission: spigot.system.back
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        teleport player to {back::%player%}
+        send "%{server_prefix}%&7Du wurdest &aerfolgreich &7zurück Teleportiert."
+
+####### Gamemode / Spielmodus #######
+options:
+	nopermission: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	permission: spigot.system.gamemode
+	s: "survival","s" or "0"
+	c: "creative","c" or "1"
+	a: "adventure","a" or "2"
+	sp: "spectator" or "3"
+
+function gamemode(p: player, gamemode: text):
+	if {_gamemode} is {@s}:
+		set gamemode of {_p} to survival
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eSurvival-Modus &7geändert." to {_p}
+	if {_gamemode} is {@c}:
+		set gamemode of {_p} to creative
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eKreativen-Modus &7geändert." to {_p}
+	if {_gamemode} is {@a}:
+		set gamemode of {_p} to adventure
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eAbenteuer-Modus &7geändert." to {_p}
+	if {_gamemode} is {@sp}:
+		set gamemode of {_p} to spectator
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eZuschauer-Modus &7geändert." to {_p}
+		
+		
+command /gamemode [<text>] [<OfflinePlayer>]:
+	permission: spigot.system.gamemode
+	permission message: {@nopermission}
+	aliases: gm
+	trigger:
+		if arg 1 isn't set:
+			send "&7/gamemode &e<text> <player>"
+		if player has permission "{@permission}":
+			arg 2 isn't set:
+				gamemode(player, arg-1)
+		if player has permission "{@permission}.other":
+			arg 2 is set:
+				gamemode(arg-2, arg-1)
+
+
+####### MSG Nachrichten #######
+command /msg <player> <text>:
+	description: Schreibe einen anderen Spieler eine private Nachricht.
+	usage: /msg <player> <message>
+	aliases: /m
+	trigger:
+		set {chat.private.reply.%player%} to arg 1
+		set {chat.private.reply.%arg 1%} to player
+		send "&2MSG&7: &e%arg 1%&7:&7 %arg 2%" to player
+		send "&2MSG&7: &e%player%&7:&7 %arg 2%" to arg 1
+
+command /reply <text>:	
+	description: Reply command.
+	usage: /reply <message>
+	aliases: /r
+	trigger:
+		send "&2MSG&7: &e%{chat.private.reply.%player%}%&7:&7 %arg 1%" to player
+		send "&2MSG&7: &e%player%&7:&7 %arg 1%" to {chat.private.reply.%player%}
+
+####### Wetter ändern #######
+command /sun:
+	permission: spigot.system.weather.sun
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to sunny
+		broadcast "&4System &7» &7Das Wetter wurde zu &aSonnig &7geändert!"
+
+command /rain:
+	permission: spigot.system.weather.rain
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to rain
+		broadcast "&4System &7» &7Das Wetter wurde zu &aRegnerisch &7geändert!"
+
+command /storm:
+	permission: spigot.system.weather.storm
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to thunder
+		broadcast "&4System &7» &7Das Wetter wurde zu &aStürmisch &7geändert!"
+
+
+command /tag:
+	permission: spigot.system.weather.day
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	aliases: day,
+	trigger:
+		set the time to 12:00
+		broadcast "&4System &7» &7Die Zeit ist zum &aMorgen&7 gesprungen!"
+		
+command /Nacht:
+	aliases: night,
+	permission: spigot.system.weather.night
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set the time to 24:00
+		broadcast "&4System &7» &7Die Zeit ist zur &aNacht&7 gesprungen!"
+
+command /discord:
+	aliases: dc,
+	trigger:
+		send "&aDiscord&7: Tritt doch gerne unseren Community Discord bei: &ahttps://discord.gg/example" to player

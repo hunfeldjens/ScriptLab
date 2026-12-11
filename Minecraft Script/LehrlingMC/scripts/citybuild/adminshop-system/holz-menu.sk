@@ -1,0 +1,123 @@
+command /le-essentials-holz:
+	trigger:
+		open chest inventory with 4 rows named "&aHolz" to player
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to oak log named "&b8 &aEichenstämme   &7-   &7800 Emeralds"
+		set slot 10 of player's current inventory to spruce log named "&b8 &aFichtenstämme   &7-   &7800 Emeralds"
+		set slot 11 of player's current inventory to birch log named "&b8 &aBirkenstämme   &7-   &7800 Emeralds"
+		set slot 12 of player's current inventory to jungle log named "&b8 &aTropenstämme   &7-   &7800 Emeralds"
+		set slot 13 of player's current inventory to acacia log named "&b8 &aAkazienstämme   &7-   &7800 Emeralds"
+		set slot 14 of player's current inventory to dark oak log named "&b8 &aSchwarzeichenstämme   &7-   &7800 Emeralds"
+		set slot 15 of player's current inventory to cherry log named "&b8 &aKirschbaumstämme   &7-   &7800 Emeralds"
+		set slot 16 of player's current inventory to mangrove log named "&b8 &aMangrovenstämme   &7-   &7800 Emeralds"
+		set slot 17 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+
+on inventory click:
+	if player's current inventory's name is "&aHolz":
+		cancel event
+        #### Eichen Stamm
+		if clicked slot is 9:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 oak log to player
+				send "%{server_prefix}%&7Du hast &a8 Eichenstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Fichten Stamm
+		if clicked slot is 10:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 spruce log to player
+				send "%{server_prefix}%&7Du hast &a8 Fichtenstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Birken Stamm
+		if clicked slot is 11:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 birch log to player
+				send "%{server_prefix}%&7Du hast &a8 Birkenstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Tropenbaum Stamm
+		if clicked slot is 12:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 jungle log to player
+				send "%{server_prefix}%&7Du hast &a8 Tropenbaumstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Akazien Stamm
+		if clicked slot is 13:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 acacia log to player
+				send "%{server_prefix}%&7Du hast &a8 Akazienstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### SchwarzeichenStamm
+		if clicked slot is 14:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 dark oak log to player
+				send "%{server_prefix}%&7Du hast &a8 Schwarzeichenstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Kirsch Stamm
+		if clicked slot is 15:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 cherry log to player
+				send "%{server_prefix}%&7Du hast &a8 Kirschbaumstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Mangroven Stamm
+		if clicked slot is 16:
+			if balance of player is more than 799:
+				remove 800 from balance of player
+				give 8 mangrove log to player
+				send "%{server_prefix}%&7Du hast &a8 Mangrovenbaumstämme &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

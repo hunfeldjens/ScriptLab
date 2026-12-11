@@ -1,0 +1,49 @@
+on load:
+    delete {request::*}
+    set {server_title} to "&6LehrlingMC"
+    set {server_prefix} to "&4System &7» "
+    set {server_prefix_stripped} to "LehrlingMC"
+
+
+options:
+	nopermission: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	permission: spigot.system.gamemode
+	s: "survival","s" or "0"
+	c: "creative","c" or "1"
+	a: "adventure","a" or "2"
+	sp: "spectator" or "3"
+	
+#
+#
+#       Gamemode Modus
+#
+#
+
+function gamemode(p: player, gamemode: text):
+	if {_gamemode} is {@s}:
+		set gamemode of {_p} to survival
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eSurvival-Modus &7geändert." to {_p}
+	if {_gamemode} is {@c}:
+		set gamemode of {_p} to creative
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eKreativen-Modus &7geändert." to {_p}
+	if {_gamemode} is {@a}:
+		set gamemode of {_p} to adventure
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eAbenteuer-Modus &7geändert." to {_p}
+	if {_gamemode} is {@sp}:
+		set gamemode of {_p} to spectator
+		send "%{server_prefix}%&7Dein Spielmodus wurde zum &eZuschauer-Modus &7geändert." to {_p}
+		
+		
+command /gamemode [<text>] [<OfflinePlayer>]:
+	permission: spigot.system.gamemode
+	permission message: {@nopermission}
+	aliases: gm
+	trigger:
+		if arg 1 isn't set:
+			send "&7/gamemode &e<text> <player>"
+		if player has permission "{@permission}":
+			arg 2 isn't set:
+				gamemode(player, arg-1)
+		if player has permission "{@permission}.other":
+			arg 2 is set:
+				gamemode(arg-2, arg-1)

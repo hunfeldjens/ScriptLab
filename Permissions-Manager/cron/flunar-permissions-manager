@@ -1,0 +1,4 @@
+# Eintrag für die Root-Crontab (`sudo crontab -e`).
+# In einer Benutzer-Crontab gibt es kein zusätzliches Benutzerfeld.
+*/1 * * * * /srv/example/permissions-manager/permissions-manager.sh --run >/dev/null 2>&1
+

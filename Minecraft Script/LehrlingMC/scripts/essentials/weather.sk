@@ -1,0 +1,37 @@
+command /sun:
+	permission: spigot.system.weather.sun
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to sunny
+		broadcast "&4System &7» &7Das Wetter wurde zu &aSonnig &7geändert!"
+
+command /rain:
+	permission: spigot.system.weather.rain
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to rain
+		broadcast "&4System &7» &7Das Wetter wurde zu &aRegnerisch &7geändert!"
+
+command /storm:
+	permission: spigot.system.weather.storm
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set weather to thunder
+		broadcast "&4System &7» &7Das Wetter wurde zu &aStürmisch &7geändert!"
+
+
+command /tag:
+	permission: spigot.system.weather.day
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	aliases: day,
+	trigger:
+		set the time to 12:00
+		broadcast "&4System &7» &7Die Zeit ist zum &aMorgen&7 gesprungen!"
+		
+command /Nacht:
+	aliases: night,
+	permission: spigot.system.weather.night
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		set the time to 24:00
+		broadcast "&4System &7» &7Die Zeit ist zur &aNacht&7 gesprungen!"

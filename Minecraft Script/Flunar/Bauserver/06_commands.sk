@@ -1,0 +1,735 @@
+# ============================================================
+#  commands.sk — Projekt- & Welt-Befehle
+#  Skript 2.15.3 | skript-reflect 2.6.3
+#
+#  Weltname-Schema (neu):
+#    Projekt-Welten → nur der Name z.B. "lobby"   (kein Prefix)
+#    Privat-Welten  → nur die UUID                 (kein privat_ Prefix)
+#
+#  Ordner-Struktur:
+#    world/dimensions/projekt/<name>
+#    world/dimensions/privat/<uuid>
+#
+# ============================================================
+
+import:
+    java.io.File
+    java.lang.ProcessBuilder
+    org.bukkit.Bukkit
+
+# ── Spieler-Lookup ──
+function resolve_player(name: text) :: object:
+    set {_online} to Bukkit.getPlayerExact({_name})
+    if {_online} is set:
+        return {_online}
+    set {_offline} to Bukkit.getOfflinePlayer({_name})
+    if {_offline} is set:
+        if {_offline}.hasPlayedBefore() is true:
+            return {_offline}
+    return {_offline}
+
+function resolve_known_player(name: text) :: object:
+    set {_online} to Bukkit.getPlayerExact({_name})
+    if {_online} is set:
+        return {_online}
+    set {_offline} to Bukkit.getOfflinePlayer({_name})
+    if {_offline} is set:
+        if {_offline}.hasPlayedBefore() is true:
+            return {_offline}
+    return {_offline}
+
+# ── Hilfsfunktion: Unterordner eines Verzeichnisses auflisten ──
+function listFolders(path: text) :: texts:
+    set {_dir} to new File({_path})
+    if {_dir}.exists() is true:
+        loop ...{_dir}.listFiles():
+            if loop-value.isDirectory() is true:
+                add loop-value.getName() to {_list::*}
+    return {_list::*}
+
+# ── Shell-Export starten ──
+function startWorldExport(worldpath: text, exportname: text):
+    set {_pb} to new ProcessBuilder("/bin/bash", "/home/example/Bauserver/Shell/worldexport.sh", {_worldpath}, {_exportname})
+    {_pb}.redirectErrorStream(true)
+    {_pb}.start()
+
+# ── Weltdaten ins Template übertragen (Ziel wird KOMPLETT überschrieben) ──
+# Quelle: world/dimensions/projekt/<welt> | Ziel: aus {template.dir::<welt>}
+function startTemplatePush(welt: text, target: text):
+    # Erst alle Welten speichern, damit die aktuellsten Daten kopiert werden
+    execute console command "save-all"
+    wait 3 seconds
+    set {_src} to "/home/example/Bauserver/world/dimensions/projekt/%{_welt}%"
+    set {_cmd} to "mkdir -p '%{_target}%' && rm -rf '%{_target}%'/* && cp -a '%{_src}%'/. '%{_target}%'/"
+    set {_pb} to new ProcessBuilder("/bin/bash", "-c", {_cmd})
+    {_pb}.redirectErrorStream(true)
+    {_pb}.start()
+    send "[Flunar-Templates] Template-Push: %{_src}% → %{_target}%" to console
+
+# ── Tab-Complete für /projekt (inkl. Aliases /project & /projekte) ──
+on tab complete of "/projekt", "/project" and "/projekte":
+
+    # ---- Position 1: Unterbefehle je nach Rechten ----
+    delete {_cmds::*}
+    if event-player has permission "bauserver.team":
+        add "kick" to {_cmds::*}
+    if event-player has permission "bauserver.builder":
+        add "info" and "ban" to {_cmds::*}
+    if event-player has permission "bauserver.srbuilder":
+        add "unban", "autoload", "create", "remove", "seticon", "whitelist" and "admin" to {_cmds::*}
+    if event-player has permission "bauserver.admin":
+        add "tp", "export" and "pagedebug" to {_cmds::*}
+    set tab completions for position 1 to {_cmds::*}
+
+    # ---- Position 2 ----
+    if tab arg-1 is "tp":
+        if event-player has permission "bauserver.admin":
+            # Projekt-Welten live aus dem Dateisystem auslesen
+            set tab completions for position 2 to listFolders("world/dimensions/projekt")
+    else if tab arg-1 is "remove":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 2 to listFolders("world/dimensions/projekt")
+    else if tab arg-1 is "whitelist":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 2 to "on", "off", "add" and "remove"
+    else if tab arg-1 is "create":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 2 to "<ProjektName>"
+    else if tab arg-1 is "info":
+        if event-player has permission "bauserver.builder":
+            set tab completions for position 2 to "add" and "-all"
+    else if tab arg-1 is "seticon":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 2 to "map", "grass_block", "diamond_boots", "iron_pickaxe", "oak_sign", "chest" and "beacon"
+    else if tab arg-1 is "pagedebug":
+        if event-player has permission "bauserver.admin":
+            set tab completions for position 2 to "20", "40", "100" and "off"
+    else if tab arg-1 is "kick":
+        if event-player has permission "bauserver.team":
+            set {_names::*} to names of all players
+            set tab completions for position 2 to {_names::*}
+    else if tab arg-1 is "ban":
+        if event-player has permission "bauserver.builder":
+            set {_names::*} to names of all players
+            set tab completions for position 2 to {_names::*}
+    else if tab arg-1 is "unban":
+        if event-player has permission "bauserver.srbuilder":
+            set {_names::*} to names of all players
+            set tab completions for position 2 to {_names::*}
+    else if tab arg-1 is "export":
+        if event-player has permission "bauserver.admin":
+            set tab completions for position 2 to "projekt" and "privat"
+    else if tab arg-1 is "autoload":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 2 to listFolders("world/dimensions/projekt")
+
+    # ---- Position 3 ----
+    if tab arg-1 is "create":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 3 to "normal", "flat" and "air"
+    else if tab arg-1 is "whitelist":
+        if tab arg-2 is "add" or "remove":
+            if event-player has permission "bauserver.srbuilder":
+                set {_names::*} to names of all players
+                set tab completions for position 3 to {_names::*}
+    else if tab arg-1 is "export":
+        if event-player has permission "bauserver.admin":
+            if tab arg-2 is "projekt":
+                # Projekt-Welten live aus dem Dateisystem auslesen
+                set tab completions for position 3 to listFolders("world/dimensions/projekt")
+            else if tab arg-2 is "privat":
+                # Namen aller Online-Spieler vorschlagen
+                set {_names::*} to names of all players
+                set tab completions for position 3 to {_names::*}
+
+    # ---- Position 4 ----
+    if tab arg-1 is "create":
+        if event-player has permission "bauserver.srbuilder":
+            set tab completions for position 4 to "map", "grass_block", "diamond_boots", "iron_pickaxe", "oak_sign", "chest" and "beacon"
+
+# ── /projekt (Hauptbefehl) ──
+command /projekt [<text>] [<text>] [<text>] [<text>] [<text>]:
+    aliases: project, projekte
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if player is not set:
+            prefix_sender(sender, {msg.only_ingame})
+            stop
+
+        if arg-1 is not set:
+            if player does not have permission "bauserver.builder":
+                noperm(player)
+                stop
+            gui_open(player)
+            open_projekte_gui(player, false, 1)
+            checkTeamAccess()
+            stop
+
+        # ── autoload ──
+        if arg-1 is "autoload":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            gui_open(player)
+            open_autoload_gui(player)
+            stop
+
+        # ── admin ── (Verwaltung: bauserver.srbuilder)
+        if arg-1 is "admin":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            gui_open(player)
+            open_projekte_gui(player, true, 1)
+            stop
+
+        # ── pagedebug <Anzahl|off> ── (Seitensystem testen)
+        if arg-1 is "pagedebug":
+            if player does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<gray>Benutzung: <green>/projekt pagedebug <Anzahl|off>")
+                prefix(player, "<dark_gray>Fügt Test-Einträge in die Projekt-GUI ein, um das Seitensystem zu testen.")
+                prefix(player, "<dark_gray>Beispiel: <white>/projekt pagedebug 40 <dark_gray>→ ~3 zusätzliche Seiten")
+                stop
+            if arg-2 is "off":
+                delete {pagedebug::%uuid of player%}
+                prefix(player, "<gray>Seiten-Debug <red>deaktiviert<gray>.")
+                open_projekte_gui(player, false, 1)
+                stop
+            set {_anzahl} to arg-2 parsed as integer
+            if {_anzahl} is not set:
+                prefix(player, "<red>Bitte gib eine Zahl oder <white>off <red>an.")
+                stop
+            if {_anzahl} < 1:
+                prefix(player, "<red>Die Anzahl muss mindestens 1 sein.")
+                stop
+            if {_anzahl} > 500:
+                set {_anzahl} to 500
+            set {pagedebug::%uuid of player%} to {_anzahl}
+            prefix(player, "<gray>Seiten-Debug: <green>%{_anzahl}% <gray>Test-Einträge aktiviert <dark_gray>(nur für dich sichtbar)")
+            prefix(player, "<dark_gray>Deaktivieren mit: <white>/projekt pagedebug off")
+            open_projekte_gui(player, false, 1)
+            stop
+
+        # ── create <Name> <Typ> <Icon> <Beschreibung> ──
+        # Weltname = nur der eingegebene Name (kein Prefix mehr)
+        if arg-1 is "create":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            if arg-5 is not set:
+                prefix(player, "<gray>Benutzung:")
+                prefix(player, "<green>/projekt create <Name> <Typ> <Icon> <Beschreibung>")
+                prefix(player, "<dark_gray>Typen: <white>normal <dark_gray>| <white>flat <dark_gray>| <white>air")
+                prefix(player, "<dark_gray>Icon: <white>Item-Name<dark_gray>, z.B. <white>diamond_boots <dark_gray>oder <white>iron_pickaxe")
+                prefix(player, "<dark_gray>Beispiel: <white>/projekt create Lobby normal grass_block Die Hauptlobby")
+                stop
+            set {_name} to arg-2
+            set {_typ} to arg-3
+            set {_icon} to arg-4 in lowercase
+            set {_desc} to arg-5
+            # Weltname = direkt der Name (lowercase für Ordner, Original für DB)
+            set {_welt} to {_name} in lowercase
+            if {_typ} is not "normal":
+                if {_typ} is not "flat":
+                    if {_typ} is not "air":
+                        prefix(player, "<red>Ungültiger Typ. Nutze: <white>normal<red>, <white>flat <red>oder <white>air")
+                        stop
+            if backup_safe_deny(player, {_welt}) is true:
+                stop
+
+            # Icon prüfen (muss ein gültiges Item sein)
+            set {_iconCheck} to {_icon}
+            replace all "_" with " " in {_iconCheck}
+            if {_iconCheck} parsed as item type is not set:
+                prefix(player, "<red>Ungültiges Icon '<white>%{_icon}%<red>'!")
+                prefix(player, "<gray>Nutze einen Item-Namen wie <white>diamond_boots <gray>oder <white>iron_pickaxe<gray>.")
+                stop
+            if loaded_world_by_clean_name({_welt}) is set:
+                prefix(player, "<gray>Das Projekt '<green>%{_name}%<gray>' existiert bereits!")
+                stop
+            # Prüfen ob Ordner schon existiert
+            set {_newF} to new File("world/dimensions/projekt/%{_welt}%")
+            if {_newF}.exists() is true:
+                prefix(player, "<red>Ein Ordner mit diesem Namen existiert bereits im projekt-Verzeichnis!")
+                stop
+            prefix(player, "<gray>Projekt '<green>%{_name}%<gray>' wird erstellt... <dark_gray>(Typ: %{_typ}%)")
+            if {_typ} is "air":
+                set {_w} to create_void_world({_welt})
+            else:
+                set {_w} to create_project_world({_welt}, {_typ})
+            if {_w} is not set:
+                prefix(player, "<red>Fehler beim Erstellen der Welt!")
+                stop
+            if {_typ} is "air":
+                set block at location(0, 99, 0, {_w}) to stone
+                set spawn of {_w} to location(0, 100, 0, {_w})
+            proj_db_add({_name}, {_welt}, {_desc}, "%uuid of player%", {_icon})
+            projekt_wl_add("%uuid of player%", {_welt})
+            gamerules({_w}, player)
+            prefix(player, "<gray>Projekt <green>%{_name}% <gray>erstellt! <dark_gray>(Icon: %{_icon}%)")
+            prefix(player, "<gray>Welt: <yellow>%{_welt}% <dark_gray>(world/dimensions/projekt/%{_welt}%)")
+            prefix(player, "<gray>Whitelist ist <green>aktiv<gray>. Du bist automatisch eingetragen.")
+            stop
+
+        # ── remove <Name> ──
+        if arg-1 is "remove":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<green>/projekt remove <ProjektName>")
+                stop
+            proj_db_delete(arg-2)
+            prefix(player, "<gray>Projekt <green>%arg-2% <gray>aus der Datenbank entfernt.")
+            stop
+
+        # ── tp <Weltname> ──
+        if arg-1 is "tp":
+            if player does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<green>/projekt tp <Weltname>")
+                stop
+            set {_name} to arg-2 in lowercase
+            if backup_safe_deny(player, {_name}) is true:
+                stop
+            clear_player_state(player)
+
+            # 1) Bereits geladen?
+            set {_w} to loaded_world_by_clean_name({_name})
+            if {_w} is not set:
+                # 2) Im Namespace-Verzeichnis vorhanden?
+                set {_newF} to new File("world/dimensions/projekt/%{_name}%")
+                if {_newF}.exists() is true:
+                    if {_newF}.isDirectory() is true:
+                        prefix(player, "<gray>Lade Welt '<green>%{_name}%<gray>'...")
+                        set {_w} to create_project_world({_name}, "normal")
+                if {_w} is not set:
+                    prefix(player, "<red>Die Welt '<yellow>%{_name}%<red>' wurde nicht gefunden.")
+                    stop
+            teleport player to spawn location of {_w}
+            actionbar(player, "<green>Teleportiert nach <yellow>%{_name}%")
+            stop
+
+        # ── info | info add <Name> <Beschreibung> | info -all ──
+        # Permission: bauserver.builder (Grundvoraussetzung von /projekt)
+        if arg-1 is "info":
+            if player does not have permission "bauserver.builder":
+                noperm(player)
+                stop
+
+            # ── info -all: Infos aller Projekte ──
+            if arg-2 is "-all":
+                gui_open(player)
+                open_projektinfo_gui(player, "")
+                stop
+
+            # ── info add <Name> <Beschreibung> ──
+            # Projekt = die Welt, auf der der Befehl eingegeben wird
+            if arg-2 is "add":
+                set {_wn} to world_name_clean(name of world of player)
+                if proj_db_exists({_wn}) is false:
+                    prefix(player, "<red>Du stehst auf keiner Projekt-Welt!")
+                    prefix(player, "<gray>Betrete zuerst das Projekt, für das du eine Info anlegen willst.")
+                    stop
+                if arg-4 is not set:
+                    prefix(player, "<gray>Benutzung: <green>/projekt info add <Title> <Beschreibung>")
+                    prefix(player, "<dark_gray>Beispiel: <white>/projekt info add Turm Der große Turm im Norden")
+                    stop
+                set {_iname} to arg-3
+                set {_ibeschr} to arg-4
+                if arg-5 is set:
+                    set {_ibeschr} to "%arg-4% %arg-5%"
+                set {_x} to x-coordinate of player
+                set {_y} to y-coordinate of player
+                set {_z} to z-coordinate of player
+                set {_yaw} to yaw of player
+                set {_pitch} to pitch of player
+                projinfo_add({_wn}, {_iname}, {_ibeschr}, "%uuid of player%", {_x}, {_y}, {_z}, {_yaw}, {_pitch})
+                prefix(player, "<gray>Info <green>%{_iname}% <gray>für Projekt <yellow>%{_wn}% <gray>hinzugefügt.")
+                prefix(player, "<dark_gray>Position gespeichert: <white>%round({_x})%<dark_gray>, <white>%round({_y})%<dark_gray>, <white>%round({_z})%")
+                prefix(player, "<dark_gray>Ansehen mit: <white>/projekt info")
+                stop
+
+            # ── info (ohne Argument): GUI der aktuellen Projekt-Welt ──
+            if arg-2 is not set:
+                set {_wn} to world_name_clean(name of world of player)
+                if proj_db_exists({_wn}) is false:
+                    prefix(player, "<red>Du stehst auf keiner Projekt-Welt!")
+                    prefix(player, "<gray>Nutze <green>/projekt info -all <gray>um die Infos aller Projekte zu sehen.")
+                    stop
+                gui_open(player)
+                open_projektinfo_gui(player, {_wn})
+                stop
+
+            prefix(player, "<gray>Benutzung:")
+            prefix(player, "<green>/projekt info <gray>– Infos der aktuellen Projekt-Welt")
+            prefix(player, "<green>/projekt info add <Name> <Beschreibung> <gray>– Info hinzufügen")
+            prefix(player, "<green>/projekt info -all <gray>– Infos aller Projekte")
+            stop
+
+        # ── seticon <Item> ──
+        # Ändert das GUI-Icon des Projekts, auf dessen Welt man steht
+        if arg-1 is "seticon":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            set {_wn} to world_name_clean(name of world of player)
+            if proj_db_exists({_wn}) is false:
+                prefix(player, "<red>Du stehst auf keiner Projekt-Welt!")
+                prefix(player, "<gray>Betrete zuerst das Projekt, dessen Icon du ändern willst.")
+                stop
+            if arg-2 is not set:
+                prefix(player, "<gray>Benutzung: <green>/projekt seticon <Item>")
+                prefix(player, "<dark_gray>Beispiel: <white>/projekt seticon diamond_boots")
+                stop
+            set {_icon} to arg-2 in lowercase
+            set {_iconCheck} to {_icon}
+            replace all "_" with " " in {_iconCheck}
+            if {_iconCheck} parsed as item type is not set:
+                prefix(player, "<red>Ungültiges Icon '<white>%{_icon}%<red>'!")
+                prefix(player, "<gray>Nutze einen Item-Namen wie <white>diamond_boots <gray>oder <white>iron_pickaxe<gray>.")
+                stop
+            proj_db_set_icon({_wn}, {_icon})
+            prefix(player, "<gray>Icon für Projekt <yellow>%{_wn}% <gray>auf <green>%{_icon}% <gray>gesetzt.")
+            stop
+
+        # ── whitelist on/off/add/remove ──
+        if arg-1 is "whitelist":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            # Weltname normalisieren: "projekt:lobby" → "lobby"
+            set {_wn} to world_name_clean(name of world of player)
+            if {_wn} is "world":
+                prefix(player, "<red>Die Hauptwelt kann nicht konfiguriert werden!")
+                stop
+            if arg-2 is "on":
+                projekt_wl_set_active({_wn}, true)
+                prefix(player, "<gray>Whitelist für <green>%{_wn}% <green>aktiviert<gray>.")
+                set {_fb} to world "world"
+                loop all players:
+                    if world of loop-player is world of player:
+                        if loop-player is not player:
+                            if loop-player does not have permission "bauserver.admin":
+                                if projekt_wl_check("%uuid of loop-player%", {_wn}) is false:
+                                    if projekt_is_owner("%uuid of loop-player%", {_wn}) is false:
+                                        if {_fb} is set:
+                                            clear_player_state(loop-player)
+                                            teleport loop-player to spawn location of {_fb}
+                                        prefix(loop-player, "<gray>Die Welt <green>%{_wn}% <gray>ist jetzt nur noch für freigeschaltete Spieler zugänglich.")
+                stop
+            if arg-2 is "off":
+                projekt_wl_set_active({_wn}, false)
+                prefix(player, "<gray>Whitelist für <green>%{_wn}% <red>deaktiviert<gray>.")
+                stop
+            if arg-2 is "add":
+                if arg-3 is not set:
+                    prefix(player, "<green>/projekt whitelist add <Spieler>")
+                    stop
+                set {_target} to resolve_player(arg-3)
+                if {_target} is not set:
+                    prefix(player, "<red>Spieler nicht gefunden.")
+                    stop
+                projekt_wl_add("%uuid of {_target}%", {_wn})
+                prefix(player, "<green>%arg-3% <gray>wurde für <green>%{_wn}% <gray>freigeschaltet.")
+                set {_online} to Bukkit.getPlayerExact(arg-3)
+                if {_online} is set:
+                    prefix({_online}, "<gray>Du wurdest auf <green>%{_wn}% <gray>freigeschaltet.")
+                stop
+            if arg-2 is "remove":
+                if arg-3 is not set:
+                    prefix(player, "<green>/projekt whitelist remove <Spieler>")
+                    stop
+                set {_target} to resolve_player(arg-3)
+                if {_target} is not set:
+                    prefix(player, "<red>Spieler nicht gefunden.")
+                    stop
+                projekt_wl_remove("%uuid of {_target}%", {_wn})
+                prefix(player, "<green>%arg-3% <gray>wurde von der Whitelist für <green>%{_wn}% <gray>entfernt.")
+                set {_online} to Bukkit.getPlayerExact(arg-3)
+                if {_online} is set:
+                    if world of {_online} is world of player:
+                        set {_fb} to world "world"
+                        if {_fb} is set:
+                            clear_player_state({_online})
+                            teleport {_online} to spawn location of {_fb}
+                    prefix({_online}, "<gray>Du wurdest von <green>%{_wn}% <gray>entfernt.")
+                stop
+            prefix(player, "<gray>Benutzung: <green>/projekt whitelist <on|off|add|remove> [Spieler]")
+            stop
+
+        # ── kick ──
+        if arg-1 is "kick":
+            if player does not have permission "bauserver.team":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<green>/projekt kick <Spieler>")
+                stop
+            set {_target} to Bukkit.getPlayerExact(arg-2)
+            if {_target} is not set:
+                prefix(player, {msg.not_online})
+                stop
+            if {_target} is player:
+                prefix(player, "<red>Du kannst dich nicht selbst aus dem Projekt kicken.")
+                stop
+            if world of {_target} is not world of player:
+                prefix(player, "<red>Dieser Spieler ist nicht auf deiner Welt!")
+                stop
+            set {_fb} to world "world"
+            if {_fb} is not set:
+                prefix(player, "<red>Standardwelt ist nicht geladen!")
+                stop
+            clear_player_state({_target})
+            teleport {_target} to spawn location of {_fb}
+            prefix({_target}, "<gray>Du wurdest von <red>%player% <gray>aus der Welt gekickt.")
+            prefix(player, "<gray>Du hast <green>%{_target}% <gray>aus der Welt entfernt.")
+            stop
+
+        # ── ban ──
+        if arg-1 is "ban":
+            if player does not have permission "bauserver.builder":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<green>/projekt ban <Spieler>")
+                stop
+            set {_target} to Bukkit.getPlayerExact(arg-2)
+            if {_target} is not set:
+                prefix(player, {msg.not_online})
+                stop
+            if {_target} is player:
+                prefix(player, "<red>Du kannst dich nicht selbst vom Projekt bannen.")
+                stop
+            if {_target} has permission "bauserver.admin.bypass":
+                prefix(player, "<red>Du kannst diesen Spieler nicht projekt-bannen.")
+                stop
+            set {_wn} to world_name_clean(name of world of player)
+            projektban_add("%uuid of {_target}%", {_wn})
+            set {_fb} to world "world"
+            if {_fb} is set:
+                clear_player_state({_target})
+                teleport {_target} to spawn location of {_fb}
+            prefix({_target}, "<gray>Du wurdest von <green>%{_wn}% <gray>ausgeschlossen.")
+            prefix(player, "<green>%{_target}% <gray>wurde von <green>%{_wn}% <gray>ausgeschlossen.")
+            stop
+
+        # ── unban ──
+        if arg-1 is "unban":
+            if player does not have permission "bauserver.srbuilder":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<green>/projekt unban <Spieler>")
+                stop
+            set {_target} to resolve_player(arg-2)
+            if {_target} is not set:
+                prefix(player, "<red>Spieler nicht gefunden.")
+                stop
+            if "%uuid of {_target}%" is "%uuid of player%":
+                prefix(player, "<red>Du kannst dich nicht selbst von Projekt-Bans entbannen.")
+                stop
+            set {_wn} to world_name_clean(name of world of player)
+            projektban_remove("%uuid of {_target}%", {_wn})
+            prefix(player, "<green>%arg-2% <gray>ist auf <green>%{_wn}% <gray>nicht mehr gebannt.")
+            stop
+
+        # ── export <projekt|privat> <Name> ──
+        # Startet worldexport.sh – z.B. /projekt export projekt lobby
+        if arg-1 is "export":
+            if player does not have permission "bauserver.admin":
+                noperm(player)
+                stop
+            if arg-2 is not set:
+                prefix(player, "<gray>Benutzung: <green>/projekt export <projekt|privat> <Name>")
+                prefix(player, "<dark_gray>Beispiel: <white>/projekt export projekt lobby")
+                prefix(player, "<dark_gray>Beispiel: <white>/projekt export privat Notch")
+                stop
+            if arg-3 is not set:
+                prefix(player, "<red>Bitte gib einen Welt- bzw. Spielernamen an!")
+                stop
+
+            # ── Namespace: projekt ──
+            if arg-2 is "projekt":
+                set {_exportname} to arg-3 in lowercase
+                set {_worldpath} to "projekt/%{_exportname}%"
+
+            # ── Namespace: privat (Ordner = Spieler-UUID) ──
+            else if arg-2 is "privat":
+                set {_target} to resolve_player(arg-3)
+                if {_target} is not set:
+                    prefix(player, "<red>Der Spieler <gray>%arg-3% <red>wurde nicht gefunden!")
+                    stop
+                set {_uuid} to "%uuid of {_target}%"
+                set {_worldpath} to "privat/%{_uuid}%"
+                set {_exportname} to arg-3
+
+            else:
+                prefix(player, "<red>Ungültiger Namespace! <gray>Nutze: <white>projekt <gray>oder <white>privat")
+                stop
+
+            # ── Prüfen ob der Weltordner existiert ──
+            set {_dir} to new File("world/dimensions/%{_worldpath}%")
+            if {_dir}.exists() is false:
+                prefix(player, "<red>Die Welt <gray>%{_worldpath}% <red>existiert nicht!")
+                stop
+
+            # ── Export starten ──
+            startWorldExport({_worldpath}, {_exportname})
+            send "" to player
+            prefix(player, "<red>Export wird gestartet!")
+            prefix(player, "<gray>Welt: <white>%{_worldpath}%")
+            prefix(player, "<gray>Ziel: <white>exports/%{_exportname}%")
+            prefix(player, "<gray>Dieses ist nicht abbrechbar und ohne Fortschrittsanzeige!")
+            send "" to player
+            stop
+
+        # ── Hilfe ──
+        send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Projekt-Hilfe <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to player
+        if player has permission "bauserver.builder":
+            prefix(player, "<green>/projekt <gray>– Projekt-GUI öffnen")
+            prefix(player, "<green>/projekt info <gray>– Projekt-Infos anzeigen (GUI)")
+            prefix(player, "<green>/projekt info add <Name> <Beschr> <gray>– Info hinzufügen")
+            prefix(player, "<green>/projekt info -all <gray>– Infos aller Projekte")
+            prefix(player, "<green>/projekt ban <Spieler> <gray>– Spieler von der Welt bannen")
+        if player has permission "bauserver.team":
+            prefix(player, "<green>/projekt kick <Spieler> <gray>– Spieler von der Welt kicken")
+        if player has permission "bauserver.srbuilder":
+            prefix(player, "<green>/projekt unban <Spieler> <gray>– Spieler entbannen")
+            prefix(player, "<green>/projekt create <Name> <Typ> <Icon> <Beschr> <gray>– Projekt erstellen")
+            prefix(player, "<green>/projekt seticon <Item> <gray>– Projekt-Icon ändern")
+            prefix(player, "<green>/projekt remove <Name> <gray>– Projekt aus DB löschen")
+            prefix(player, "<green>/projekt whitelist on|off <gray>– Whitelist an/aus")
+            prefix(player, "<green>/projekt whitelist add|remove <Spieler>")
+            prefix(player, "<green>/projekt admin <gray>– Verwaltungs-GUI")
+        if player has permission "bauserver.admin":
+            prefix(player, "<green>/projekt tp <Welt> <gray>– Direkt zur Welt teleportieren")
+            prefix(player, "<green>/projekt pagedebug <Anzahl|off> <gray>– Seitensystem testen")
+            prefix(player, "<green>/projekt export <projekt|privat> <Name> <gray>– Welt exportieren")
+        send "<dark_gray><strikethrough>                                                </strikethrough>" to player
+
+
+# ── /privat (UUID-basiert, kein privat_ Prefix mehr) ──
+command /privat:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if player is not set:
+            prefix_sender(sender, {msg.only_ingame})
+            stop
+        set {_uuid} to "%uuid of player%"
+        # Weltname = nur die UUID (kein privat_ Prefix)
+        set {_welt} to privat_world_get({_uuid})
+        if {_welt} is "":
+            set {_welt} to {_uuid}
+            privat_world_set({_uuid}, {_welt})
+        if backup_safe_deny(player, {_welt}) is true:
+            stop
+        set {_w} to loaded_world_by_clean_name({_welt})
+        if {_w} is not set:
+            prefix(player, "<gray>Deine private Welt wird erstellt...")
+            set {_w} to create_privat_world({_welt})
+            if {_w} is not set:
+                prefix(player, "<red>Fehler beim Laden/Erstellen deiner privaten Welt!")
+                stop
+        teleport player to spawn location of {_w}
+        actionbar(player, "<gold>Willkommen auf deiner privaten Welt")
+
+
+# ── /unloadallworlds ──
+command /unloadallworlds:
+    permission: bauserver.admin
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_fallback} to world "world"
+        if {_fallback} is not set:
+            prefix_sender(sender, "<red>Die Welt <yellow>world <red>ist nicht geladen. Abbruch.")
+            stop
+        set {_n} to 0
+        set {_movedTotal} to 0
+        set {_list} to ""
+        loop all worlds:
+            if name of loop-world is "world":
+                continue loop
+            set {_wname} to name of loop-world
+            set {_currentWorld} to loop-world
+            set {_moved} to 0
+            loop all players:
+                if world of loop-player is {_currentWorld}:
+                    teleport loop-player to spawn location of {_fallback}
+                    add 1 to {_moved}
+            add {_moved} to {_movedTotal}
+            wait 2 ticks
+            unload world {_currentWorld}
+            add 1 to {_n}
+            if {_list} is "":
+                set {_list} to "<green>%{_wname}%"
+            else:
+                set {_list} to "%{_list}%<gray>, <green>%{_wname}%"
+        prefix_sender(sender, "<green>Fertig! <gray>%{_n}% Welten entladen.")
+        if {_movedTotal} > 0:
+            prefix_sender(sender, "<gray>%{_movedTotal}% Spieler wurden vorher nach <yellow>world <gray>teleportiert.")
+        if {_n} > 0:
+            prefix_sender(sender, "%{_list}%")
+
+
+# ── /world ──
+command /world:
+    aliases: welt
+    permission: bauserver.team
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if player is not set:
+            prefix_sender(sender, {msg.only_ingame})
+            stop
+        set {_w} to world "world"
+        if {_w} is not set:
+            prefix(player, "<red>Die Welt ist nicht geladen!")
+            stop
+        teleport player to spawn location of {_w}
+        actionbar(player, "<green>Teleportiert zur Plotwelt")
+        checkTeamAccess()
+
+
+# ── /wldebug ──
+command /wldebug [<text>]:
+    permission: bauserver.admin
+    trigger:
+        set {_wn} to world_name_clean(name of world of player)
+        set {_wl_active} to projekt_wl_is_active({_wn})
+        send "" to player
+        send "<dark_gray><strikethrough>          </strikethrough><red>【 WL-DEBUG 】<dark_gray><strikethrough>          </strikethrough>" to player
+        prefix(player, "<gray>Deine Welt (roh): <yellow>%name of world of player%")
+        prefix(player, "<gray>Deine Welt (clean): <yellow>%{_wn}%")
+        prefix(player, "<gray>WL aktiv: <yellow>%{_wl_active}%")
+        send "" to player
+        if arg-1 is set:
+            set {_t} to Bukkit.getPlayerExact(arg-1)
+            if {_t} is set:
+                set {_tuuid} to "%uuid of {_t}%"
+                set {_wlc} to projekt_wl_check({_tuuid}, {_wn})
+                set {_ownc} to projekt_is_owner({_tuuid}, {_wn})
+                set {_banc} to projektban_check({_tuuid}, {_wn})
+                prefix(player, "<gray>Spieler: <green>%{_t}% <dark_gray>(online)")
+                prefix(player, "<gray>UUID: <yellow>%{_tuuid}%")
+                prefix(player, "<gray>WL-Check: <yellow>%{_wlc}%")
+                prefix(player, "<gray>Owner-Check: <yellow>%{_ownc}%")
+                prefix(player, "<gray>Ban-Check: <yellow>%{_banc}%")
+            else:
+                prefix(player, "<red>Spieler '%arg-1%' ist nicht online.")
+        else:
+            prefix(player, "<gray>Alle Spieler auf dieser Welt:")
+            loop all players:
+                if world of loop-player is world of player:
+                    set {_uuid} to "%uuid of loop-player%"
+                    set {_wlc} to projekt_wl_check({_uuid}, {_wn})
+                    set {_ownc} to projekt_is_owner({_uuid}, {_wn})
+                    prefix(player, "<yellow>%loop-player% <dark_gray>| <gray>UUID: <white>%{_uuid}%")
+                    prefix(player, "  <gray>WL: <white>%{_wlc}% <dark_gray>| <gray>Owner: <white>%{_ownc}%")
+        send "<dark_gray><strikethrough>                                                </strikethrough>" to player

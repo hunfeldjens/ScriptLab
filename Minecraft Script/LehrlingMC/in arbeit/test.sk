@@ -1,0 +1,3 @@
+command /abc:
+	trigger:
+		send "%{server_prefix}% &aHerzlichen Glückwunsch&7! Du bist nur &aEmerald &7Neue Befehle: &7a/fly&7, &a/vanish&7, &a/ec&7 und &a/wb" to GSTARx

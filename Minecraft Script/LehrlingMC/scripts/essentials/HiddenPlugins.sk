@@ -1,0 +1,172 @@
+on load:
+    set {server_prefix} to "&4System &7» "
+
+command /pl:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "&fServer Plugins (3):"
+		message "&6Bukkit Plugins:"
+		message "&8- &aLe-CloudAPI&f, &aLe-Bridge&f, &aLe-Essentials"
+		stop
+
+command /plugins:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "&fServer Plugins (3):"
+		message "&6Bukkit Plugins:"
+		message "&8- &aLe-CloudAPI&f, &aLe-Brige&f, &aLe-Essentials"
+		stop
+
+command /bukkit:plugins:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /?:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /bukkit:?:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /bukkit:help:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /icanhasbukkit:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /ver:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Die Version ist die gleiche wie die, die du grade spielst"  
+		stop
+
+command /version:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Die Version ist die gleiche wie die, die du grade spielst"  
+		stop
+
+command /luckperms:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /lp:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /lpb:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /server:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /flamecord:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Leider kennen wir diesen Befehl nicht."  
+		stop
+
+command /tps:
+    trigger:
+        send "&4System &7» &7Der Server hat eine TPS von &a%tps%!"
+
+command /system:
+	permission: spigot.system.plugins
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "%{server_prefix}%&7Hey! Ich bin das System und meine Aufgabe ist es, sicherzustellen, dass hier alles rund läuft. Ich bin hier, um alles zu Organisation und bereit zu stellen. Ich möchte deinen Tag einfacher und produktiver gestalten."  
+		stop
+
+
+
+
+command /help:
+    permission: spigot.system.plugins
+    executable by: players
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "&7----------------&2&lPixel&3Höhle&e.de&7----------------" to player
+        send "%{server_prefix}% &7/p auto&f: &8➵ &aKaufe dir dein eigenes Plot" to player
+        send "%{server_prefix}% &7/p h&f: &8➵ &aTeleportiere dich zu deinem Plot" to player
+        send "%{server_prefix}% &7/p visit (Spielername)&f: &8➵ &aBesuche das Plot eines anderen Spielers." to player
+        send "%{server_prefix}% &7/citybuild&f: &8➵ &aBetrete den CityBuild Server" to player
+        send "%{server_prefix}% &7/farmwelt&f: &8➵ &aBetrete den Farmwelt Server" to player
+        send "%{server_prefix}% &7/adminshop&f: &8➵ &aBesuche den AdminShop" to player
+        send "%{server_prefix}% &7/FreeBuild&f: &8➵ &aBetrete den FreeBuild Server" to player
+        send "%{server_prefix}% &7/tpa (Spieler)&f: &8➵ &aSende einem anderen Spieler eine Teleportanfrage" to player
+        send "%{server_prefix}% &7/pay (Spieler) (menge)&f: &8➵ &aGebe einen anderen Spieler Emeralds (Geld)" to player
+        send "%{server_prefix}% &7/balance&f: &8➵ &aGuck wie viele Emeralds (Geld) du hast." to player
+        send "&7--------------------------------------------" to player
+        stop
+
+command /regeln:
+    permission: spigot.system.plugins
+    executable by: players
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "&7----------------&2&lPixel&3Höhle&e.de&7----------------" to player
+        send "&7" to player
+        send "%{server_prefix}% &7 1&f: &8➵ &aNetter umgang mit den Spielern." to player
+        send "%{server_prefix}% &7 2&f: &8➵ &aKein Spamen oder Caps-Lock im Chat" to player
+        send "%{server_prefix}% &7 3&f: &8➵ &aKeine Clientmodifikationen die dir unfaire Vorteile verschaffen" to player
+        send "%{server_prefix}% &7 4&f: &8➵ &aKeine Fremdwerbung" to player
+        send "%{server_prefix}% &7 5&f: &8➵ &aKeine Beleidigungen" to player
+        send "%{server_prefix}% &7 6&f: &8➵ &aKein Griefen oder Trollen" to player
+        send "%{server_prefix}% &7 7&f: &8➵ &aKein grundloses PvP" to player
+        send "%{server_prefix}% &7 8&f: &8➵ &aNein heißt Nein" to player
+        send "%{server_prefix}% &7 9&f: &8➵ &aKeine AFK-Farmen" to player
+        send "%{server_prefix}% &710&f: &8➵ &aKeine unangemessenen Skins und oder Capes" to player
+        send "&7--------------------------------------------" to player
+        stop

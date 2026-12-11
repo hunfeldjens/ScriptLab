@@ -1,0 +1,114 @@
+command /le-essentials-essen:
+	trigger:
+		open chest inventory with 4 rows named "&aEssen" to player
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to apple named "&b64 &aÄpfel   &7-   &750 Emeralds"
+		set slot 10 of player's current inventory to bread named "&b32 &aBrote   &7-   &796 Emeralds"
+		set slot 11 of player's current inventory to cooked chicken named "&b16 &aGebratenes Hühnchen   &7-   &7240 Emeralds"
+		set slot 12 of player's current inventory to cooked beef named "&b16 &aSteak   &7-   &7240 Emeralds"
+		set slot 13 of player's current inventory to cookie named "&b1 &aKeks   &7-   &75 Emeralds"
+		set slot 14 of player's current inventory to cake named "&b1 &aKuchen   &7-   &750 Emeralds"
+		set slot 15 of player's current inventory to enchanted golden apple named "&b1 &aVerzauberter Apfel   &7-   &750000 Emeralds"
+		set slot 16 of player's current inventory to black stained glass pane named "&a"
+		set slot 17 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+
+
+on inventory click:
+	if player's current inventory's name is "&aEssen":
+		cancel event
+        #### Äpfel
+		if clicked slot is 9:
+			if balance of player is more than 63:
+				remove 64 from balance of player
+				give 64 apple to player
+				send "%{server_prefix}%&7Du hast &a64 Äpfel &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Brot
+		if clicked slot is 10:
+			if balance of player is more than 95:
+				remove 96 from balance of player
+				give 32 bread to player
+				send "%{server_prefix}%&7Du hast &a32 Brote &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Hühnchen
+		if clicked slot is 11:
+			if balance of player is more than 239:
+				remove 240 from balance of player
+				give 16 cooked chicken to player
+				send "%{server_prefix}%&7Du hast &a16 gebratene Hühnchen &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Steak
+		if clicked slot is 12:
+			if balance of player is more than 239:
+				remove 240 from balance of player
+				give 16 cooked beef to player
+				send "%{server_prefix}%&7Du hast &a16 Steak's &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Kekse
+		if clicked slot is 13:
+			if balance of player is more than 9:
+				remove 10 from balance of player
+				give 1 cookie to player
+				send "%{server_prefix}%&7Du hast &a1 Keks &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Kuchen
+		if clicked slot is 14:
+			if balance of player is more than 49:
+				remove 50 from balance of player
+				give 1 cake to player
+				send "%{server_prefix}%&7Du hast &a1 Kuchen &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Goldener apfel
+		if clicked slot is 15:
+			if balance of player is more than 49000:
+				remove 50000 from balance of player
+				give 1 enchanted golden apple to player
+				send "%{server_prefix}%&7Du hast &a1 Kuchen &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

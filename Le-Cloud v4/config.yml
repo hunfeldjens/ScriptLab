@@ -1,0 +1,114 @@
+########### Config by Jens Hunfeld  - Minecraft Server Start System ##########
+#
+#global settings
+#
+#maintenance-system
+Maintenance:
+  Activate: false
+  countdown: 60 #on seconds
+  broadcast-command: alert #proxy
+  screen: Lobby-0
+  prefix: '&4System &7» '
+#log-system
+Logs:
+  create-logs: true
+  path: /home/example/cloud/logs
+#Backup-system
+Backups:
+  Activate: true
+  code-path: /home/example/cloud/backup-system
+  save_path: /home/example/cloud/backup-system/Backups
+  script-name: backup.sh
+#Debug modus
+debug:
+  Activate: false
+  debug-screen: Lobby
+#
+global-config:
+  system-prefix: Le-Manager
+  public-server-ip: play.example.org
+  backend-server-ip: 203.0.113.10
+  script-path: /srv/example/scripts/server-scripts
+#server settings
+Server:
+  Proxy-Server:
+    name: Proxy
+    online: true
+    memory: 5G
+    path: /home/example/server
+    port: 25565
+    quantity: 1
+    max-player: 300
+    priorities: Lobby
+    server-jar: FlameCord.jar
+    reset:
+      config: true
+      plugins: true
+      template-path: /home/example/template/Proxy
+  #
+  lobby-server:
+    name: Lobby
+    online: true
+    memory: 5G
+    path: /home/example/server
+    max-player: 300
+    reset:
+      map-reset: true
+      plugins: true
+      template-path: /home/example/template/Lobby
+    port: 30000
+    quantity: 1
+    server-jar: paper.jar
+    Proxy: true
+    enable-query: false
+    enable-rcon: false
+    rcon-port: 25575
+    rcon-password: 
+    world-name: world
+  #
+  FreeBuild-Server:
+    name: Freebuild
+    online: true
+    memory: 15G
+    path: /home/example/server
+    max-player: 300
+    port: 30300
+    quantity: 1
+    server-jar: paper.jar
+    Proxy: true
+    enable-query: false
+    enable-rcon: false
+    rcon-port: 25575
+    rcon-password: 
+  #
+  RoyalVillage-server:
+    name: RoyalVillage
+    online: true
+    memory: 20G
+    path: /home/example/server/
+    max-player: 40
+    port: 30400
+    quantity: 1
+    server-jar: paper.jar
+    Proxy: true
+    enable-query: false
+    enable-rcon: false
+    rcon-port: 25575
+    rcon-password: 
+  #
+  Bau-server:
+    name: Bauserver
+    online: true
+    memory: 5G
+    path: /home/example/server/Bauserver
+    port: 2856
+    quantity: 1
+    server-jar: paper.jar
+    proxy: true
+#
+Proxy-Server:
+  server:
+    Lobby-0: "Lobby-0" "30000" "localhost" "false" "Ein Lobby Server"
+    FreeBuild: "FreeBuild" "30300" "localhost" "false" "Du Depp"
+    RoyalVillage: "RoyalVillage" "30400" "localhost" "false" "Lehrling ist cool"
+    Bauserver: "Bauserver" "2856" "localhost" "false" "Ich liebe sie"

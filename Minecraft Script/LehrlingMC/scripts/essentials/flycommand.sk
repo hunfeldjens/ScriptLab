@@ -1,0 +1,11 @@
+command /fly:
+    permission: spigot.system.fly
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        if player's flight mode is false:
+            set player's flight mode to true
+            send "%{server_prefix}%&7Dein Flugmodus wurde &aaktiviert."
+        else:
+            set player's flight mode to false
+            send "%{server_prefix}%&7Dein Flugmodus wurde &cdeaktiviert."
+

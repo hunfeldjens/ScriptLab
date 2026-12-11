@@ -1,0 +1,150 @@
+# ============================================================
+#  chat-tab-nametag.sk — Chat, Tablist & Nametag System
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  Event-basiert, KEIN Loop
+#  Benötigt: PlaceholderAPI, LuckPerms
+# ============================================================
+
+import:
+    me.clip.placeholderapi.PlaceholderAPI
+    org.bukkit.Bukkit
+    org.bukkit.ChatColor
+    java.lang.String as JavaString
+
+# ============================================================
+#  HILFSFUNKTION: &x&R&R&G&G&B&B -> §x§R§R§G§G§B§B
+# ============================================================
+function translateHexColors(input: text) :: text:
+    set {_result} to {_input}.replace("&x", "§x")
+    set {_result} to {_result}.replace("&X", "§x")
+    set {_result} to ChatColor.translateAlternateColorCodes("&", {_result})
+    return {_result}
+
+# ============================================================
+#  Header & Footer setzen
+# ============================================================
+function updateHeaderFooter(p: player):
+    set {_h} to "%nl%<dark_gray><strikethrough>        </strikethrough> <bold><gradient:#1FADFF:#ABE0FF>Flunar.de</gradient></bold> <dark_gray><strikethrough>        </strikethrough>%nl%<white>Bauserver <dark_gray>• <gray>Online: <aqua>%amount of players%<dark_gray>/<aqua>%max players%%nl%"
+    set {_f} to "%nl%<dark_gray>Projektbau <white>• <aqua>Kreativität <white>• <gray>Teamwork%nl%<gray>Discord: <aqua>dc.flunar.de%nl%"
+    set {_header} to PlaceholderAPI.setPlaceholders({_p}, {_h})
+    set {_footer} to PlaceholderAPI.setPlaceholders({_p}, {_f})
+    set {_p}'s tablist header to {_header}
+    set {_p}'s tablist footer to {_footer}
+
+# ============================================================
+#  Tab-Name, Nametag & Sortierung
+# ============================================================
+function updatePlayerDisplay(p: player):
+    set {_rawPrefix} to PlaceholderAPI.setPlaceholders({_p}, "%%luckperms_prefix%%")
+    if {_rawPrefix} is not set:
+        set {_rawPrefix} to ""
+    set {_coloredPrefix} to translateHexColors({_rawPrefix})
+
+    set {_p}'s tablist name to "%{_coloredPrefix}%<white>%{_p}%"
+
+    # Sortierung berechnen
+    set {_weightStr} to PlaceholderAPI.setPlaceholders({_p}, "%%luckperms_highest_group_weight%%")
+    set {_weight} to 0
+    if {_weightStr} is set:
+        if {_weightStr} is not "":
+            set {_weight} to {_weightStr} parsed as integer
+            if {_weight} is not set:
+                set {_weight} to 0
+
+    set {_sortValue} to 9999 - {_weight}
+    if {_sortValue} < 0:
+        set {_sortValue} to 0
+
+    set {_sortStr} to JavaString.format("%%04d", {_sortValue})
+
+    # Scoreboard Team
+    set {_sb} to Bukkit.getScoreboardManager().getMainScoreboard()
+    set {_pname} to {_p}.getName()
+
+    set {_teamName} to "%{_sortStr}%_%{_pname}%"
+    if length of {_teamName} > 16:
+        set {_teamName} to first 16 characters of {_teamName}
+
+    # Altes Team entfernen
+    set {_oldTeam} to {_sb}.getEntryTeam({_pname})
+    if {_oldTeam} is set:
+        if {_oldTeam}.getName() is not {_teamName}:
+            {_oldTeam}.removeEntry({_pname})
+            if {_oldTeam}.getEntries().isEmpty():
+                {_oldTeam}.unregister()
+
+    # Neues Team
+    set {_team} to {_sb}.getTeam({_teamName})
+    if {_team} is not set:
+        set {_team} to {_sb}.registerNewTeam({_teamName})
+
+    {_team}.addEntry({_pname})
+    {_team}.setPrefix({_coloredPrefix})
+
+# ============================================================
+#  CHAT SYSTEM (MiniMessage-nativ)
+# ============================================================
+on chat:
+    cancel event
+    set {_prefix} to PlaceholderAPI.setPlaceholders(player, "%%luckperms_prefix%%")
+    if {_prefix} is not set:
+        set {_prefix} to ""
+    set {_coloredPrefix} to translateHexColors({_prefix})
+    set {_msg} to "%{_coloredPrefix}%<white>%player%<gray>: <white>%message%"
+    broadcast {_msg}
+
+# ============================================================
+#  JOIN
+# ============================================================
+on join:
+    wait 5 ticks
+    updatePlayerDisplay(player)
+    loop all players:
+        updateHeaderFooter(loop-player)
+
+# ============================================================
+#  QUIT
+# ============================================================
+on quit:
+    set {_sb} to Bukkit.getScoreboardManager().getMainScoreboard()
+    set {_pname} to player.getName()
+    set {_oldTeam} to {_sb}.getEntryTeam({_pname})
+    if {_oldTeam} is set:
+        {_oldTeam}.removeEntry({_pname})
+        if {_oldTeam}.getEntries().isEmpty():
+            {_oldTeam}.unregister()
+    wait 5 ticks
+    loop all players:
+        updateHeaderFooter(loop-player)
+
+# ============================================================
+#  LUCKPERMS GRUPPENÄNDERUNG
+# ============================================================
+on command "/lp":
+    wait 10 ticks
+    loop all players:
+        updatePlayerDisplay(loop-player)
+
+# ============================================================
+#  MANUELLER RELOAD
+# ============================================================
+command /prefix [<text>]:
+    permission: bauserver.admin
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is "reload":
+            loop all players:
+                updatePlayerDisplay(loop-player)
+                updateHeaderFooter(loop-player)
+            prefix(player, "<green>Alle Prefixe und die Tablist wurden aktualisiert.")
+        else:
+            prefix(player, "<gray>Benutzung: <green>/prefix reload")
+
+# ============================================================
+#  SERVER START / SKRIPT RELOAD
+# ============================================================
+on load:
+    wait 10 ticks
+    loop all players:
+        updatePlayerDisplay(loop-player)
+        updateHeaderFooter(loop-player)

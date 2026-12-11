@@ -1,0 +1,39 @@
+command /CityBuild:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: city,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zu &aCityBuild &7gesendet"
+        connect player to "CityBuild-0"
+
+command /farmwelt:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: farm,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aFarmwelt &7gesendet"
+        connect player to "Farmwelt-0"
+
+command /lobby:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: l,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aLobby &7gesendet"
+        connect player to "Lobby-0"
+
+command /hub:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: h,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aLobby &7gesendet"
+        connect player to "Lobby-0"
+
+command /adminshop:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: shop,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aAdminShop &7gesendet"
+        connect player to "Adminshop-0"

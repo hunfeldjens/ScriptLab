@@ -1,0 +1,6 @@
+on sign change:
+	if player has permission "system.spigot.sign.color":
+		set line 1 of event-block to "%colored line 1 of event-block%"
+		set line 2 of event-block to "%colored line 2 of event-block%"
+		set line 3 of event-block to "%colored line 3 of event-block%"
+		set line 4 of event-block to "%colored line 4 of event-block%"

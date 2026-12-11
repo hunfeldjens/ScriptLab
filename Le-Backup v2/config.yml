@@ -1,0 +1,35 @@
+#### Backup system --- Le-Cloud addon --- Script by Jens Hunfeld ####
+allow logs: true
+log directory: /srv/example/backup-logs
+# 
+allow backup: true
+backup directory: /srv/example/backups
+#
+allow giga backup: false   #(Beta!!)
+#
+# Please enter the tarball code! zip= .zip // gzip= .gz // cfv= .tar // cfvz= .tar.gz // bzip2= bzip2 or -xfvj =tar.bz2
+Tar Code: zip 
+#
+backup name: Flunar
+#
+WebAPI: false
+WebAPI directory: /srv/example/web-downloads/
+wait time: 300 #Specified in seconds
+#
+start on screen: false
+screen name: backup-script
+#
+# MySQL Configuration (NEU)
+mysql user: example_user
+mysql password: CHANGE_ME
+#
+####
+#name / directory:  #(Put 1 space between the name and the directory!)
+CB-map-plot /srv/example/citybuild/CB-1
+CB-map-spawn /srv/example/citybuild/world
+CB-plugins /srv/example/citybuild/plugins
+proxy /srv/example/proxy
+main-lobby /srv/example/lobby
+docker /var/lib/docker/volumes
+mariadb /var/lib/mysql
+done #Please do not remove. Errors may occur

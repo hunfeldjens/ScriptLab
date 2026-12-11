@@ -1,0 +1,182 @@
+options:
+	prefix: &8[&aRewards&8] &f
+	sound: CAT_MEOW
+	sound_claim: LEVEL_UP
+
+command /rewards:
+	trigger:
+		open virtual chest with 3 rows named "&8Rewards" to player
+		wait 1 tick
+		if difference between {dr.cooldown.%player%} and now > 24 hours:
+			set slot 10 of player's current inventory to 1 of 342 named "&a&nDaily reward" with lore "||&fReward is ready"
+		if {dr.cooldown.%player%} is not set:
+			set slot 10 of player's current inventory to 1 of 342 named "&a&nDaily reward" with lore "||&fReward is ready"
+		if difference between {dr.cooldown.%player%} and now < 24 hours:
+			set slot 10 of player's current inventory to 1 of 328 named "&a&nDaily reward" with lore "||&fReward is not ready &8(&a%{wait.dr.cooldown.%player%}%&8)"
+		if difference between {w.cooldown.%player%} and now > 7 days:
+			set slot 12 of player's current inventory to 1 of 343 named "&a&nWeekly reward" with lore "||&fReward is ready"
+		if {w.cooldown.%player%} is not set:
+			set slot 12 of player's current inventory to 1 of 343 named "&a&nWeekly reward" with lore "||&fReward is ready"
+		if difference between {w.cooldown.%player%} and now < 7 days:
+			set slot 12 of player's current inventory to 1 of 328 named "&a&nWeekly reward" with lore "||&fReward is not ready &8(&a%{wait.w.cooldown.%player%}%&8)"
+		if difference between {m.cooldown.%player%} and now > 30 days:
+			set slot 13 of player's current inventory to 1 of 407 named "&a&nMonthly reward" with lore "||&fReward is ready"
+		if {m.cooldown.%player%} is not set:
+			set slot 13 of player's current inventory to 1 of 407 named "&a&nMonthly reward" with lore "||&fReward is ready"
+		if difference between {m.cooldown.%player%} and now < 30 days:
+			set slot 13 of player's current inventory to 1 of 328 named "&a&nMonthly reward" with lore "||&fReward is not ready &8(&a%{wait.m.cooldown.%player%}%&8)"
+			
+on inventory click:
+	if inventory name of current inventory of player contains "&8Rewards":
+		if display name of clicked item is "&a&nDaily reward":
+			if difference between {dr.cooldown.%player%} and now > 24 hours:
+				set {dr.cooldown.%player%} to now
+				delete {wait.dr.cooldown.%player%}
+				set {wait.dr.cooldown.%player%} to now
+				add 1 day to {wait.dr.cooldown.%player%}
+				send "{@prefix}Daily reward claimed! &8(&a+50 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 50"
+				play "{@sound_claim}" to player at volume 5
+				stop
+			if {dr.cooldown.%player%} is not set:
+				set {dr.cooldown.%player%} to now
+				delete {wait.dr.cooldown.%player%}
+				set {wait.dr.cooldown.%player%} to now
+				add 1 day to {wait.dr.cooldown.%player%}
+				send "{@prefix}Daily reward claimed! &8(&a+50 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 50"
+				play "{@sound_claim}" to player at volume 5
+				stop
+		if name of clicked item is "&a&nWeekly reward":
+			if difference between {w.cooldown.%player%} and now > 7 days:
+				set {w.cooldown.%player%} to now
+				delete {wait.w.cooldown.%player%}
+				set {wait.w.cooldown.%player%} to now
+				add 7 days to {wait.w.cooldown.%player%}
+				send "{@prefix}Weekly reward claimed! &8(&a+300 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 300"
+				play "{@sound_claim}" to player at volume 5
+				stop
+			if {w.cooldown.%player%} is not set:
+				set {w.cooldown.%player%} to now
+				delete {wait.w.cooldown.%player%}
+				set {wait.w.cooldown.%player%} to now
+				add 7 days to {wait.w.cooldown.%player%}
+				send "{@prefix}Weekly reward claimed! &8(&a+300 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 300"
+				play "{@sound_claim}" to player at volume 5
+				stop
+		if name of clicked item is "&a&nMonthly reward":
+			if difference between {m.cooldown.%player%} and now > 30 days hours:
+				set {m.cooldown.%player%} to now
+				delete {wait.m.cooldown.%player%}
+				set {wait.m.cooldown.%player%} to now
+				add 30 days to {wait.m.cooldown.%player%}
+				send "{@prefix}Monthly reward claimed! &8(&a+1000 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 1000"
+				play "{@sound_claim}" to player at volume 5
+				stop
+			if {m.cooldown.%player%} is not set:
+				set {m.cooldown.%player%} to now
+				delete {wait.m.cooldown.%player%}
+				set {wait.m.cooldown.%player%} to now
+				add 30 days to {wait.m.cooldown.%player%}
+				send "{@prefix}Monthly reward claimed! &8(&a+1000 coins&8)"
+				close player's inventory
+				make player execute command "/rewards"
+				make console execute command "tokens add %player% 1000"
+				play "{@sound_claim}" to player at volume 5
+				stop
+				
+on join:
+	wait 5 seconds
+	if {dr.cooldown.%player%} is not set:
+		add 1 to {_rewards}
+	else:
+		if difference between {dr.cooldown.%player%} and now >= 24 hours:
+			add 1 to {_rewards}
+	if {w.cooldown.%player%} is not set:
+		add 1 to {_rewards}
+	else:
+		if difference between {w.cooldown.%player%} and now >= 7 days:
+			add 1 to {_rewards}
+	if {m.cooldown.%player%} is not set:
+		add 1 to {_rewards}
+	else:
+		if difference between {m.cooldown.%player%} and now >= 30 days:
+			add 1 to {_rewards}
+	if {_rewards} is set:
+		if {_rewards} is 1:
+			send "{@prefix}There is &a%{_rewards}% reward &favailable for you, check your Profile!"
+			play "{@sound}" to player at volume 5
+			stop
+		else:
+			send "{@prefix}There are &a%{_rewards}% rewards &favailable for you, check your Profile!"
+			play "{@sound}" to player at volume 5
+			stop
+	if difference between {dr.cooldown.%player%} and now >= 24 hours:
+		add 1 to {_rewards}
+	else:
+		if {dr.cooldown.%player%} is not set:
+			add 1 to {_rewards}
+	if difference between {w.cooldown.%player%} and now >= 7 days:
+		add 1 to {_rewards}
+	else:
+		if {w.cooldown.%player%} is not set:
+			add 1 to {_rewards}
+	if difference between {m.cooldown.%player%} and now >= 30 days:
+		add 1 to {_rewards}
+	else:
+		if {m.cooldown.%player%} is not set:
+			add 1 to {_rewards}
+	if {_rewards} is set:
+		if {_rewards} is 1:
+			send "{@prefix}There is &a%{_rewards}% reward &favailable for you, check your Profile!"
+			play "{@sound}" to player at volume 5
+			stop
+		else:
+			send "{@prefix}There are &a%{_rewards}% rewards &favailable for you, check your Profile!"
+			play "{@sound}" to player at volume 5
+			stop
+
+command /resetreward [<offlineplayer>] [<text>]:
+	permission: reward.reset
+	permission message: &8[&aCMD] &cYou are not allowed to do this!
+	trigger:
+		if arg-2 is not set:
+			delete {wait.m.cooldown.%player%}
+			delete {m.cooldown.%player%}
+			delete {dr.cooldown.%player%}
+			delete {wait.dr.cooldown.%player%}
+			delete {wait.w.cooldown.%player%}
+			delete {w.cooldown.%player%}
+			send "&8[&aCMD&8] &fYour rewards have been reseted" to arg-1
+			send "&8[&aCMD&8] &a%arg-1%'s &frewards have been reseted" to player
+			stop
+		if arg-2 is "day" or "daily":
+			delete {dr.cooldown.%player%}
+			delete {wait.dr.cooldown.%player%}
+			send "&8[&aCMD&8] &fYour Daily reward has been reseted" to arg-1
+			send "&8[&aCMD&8] &a%arg-1%'s &fDaily reward has been reseted" to player
+		if arg-2 is "week" or "weekly":
+			delete {w.cooldown.%player%}
+			delete {wait.w.cooldown.%player%}
+			send "&8[&aCMD&8] &fYour Weekly reward has been reseted" to arg-1
+			send "&8[&aCMD&8] &a%arg-1%'s &fWeekly reward has been reseted" to player
+		if arg-2 is "month" or "monthly":
+			delete {w.cooldown.%player%}
+			delete {wait.w.cooldown.%player%}
+			send "&8[&aCMD&8] &fYour Monthly reward has been reseted" to arg-1
+			send "&8[&aCMD&8] &a%arg-1%'s &fMonthly reward has been reseted" to player
+
+			

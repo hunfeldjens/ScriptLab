@@ -1,0 +1,50 @@
+#cloud.propertis -- InfTi-Cloud -- Copyright 2019
+
+System-Verzecihnis= /home/example/cloud
+Auto-Backup= false
+Backup-Verzeichnis= /home/example/cloud/backups
+Cloud-Loader= /home/example/cloud
+Server-IP= 0.0.0.0
+Wartungsarbeiten= false
+Wartungsarbeiten-Count= 60
+Logs-erstellen= false
+Debug= false
+
+#Proxy System
+Proxy-Verzecihnis= /home/example/cloud
+Proxy-Template= /home/example/cloud
+Plugins-Reset= false
+Auto-Start= false
+Screen-Name: Proxy
+RAM: 5
+
+#BauServer Manager
+BauServer-Verzecihnis= /home/example/cloud
+Auto-Start= false
+RAM= 5 (in GB)
+Screen-Name: BauServer
+
+#Event Server
+Event-Server-Verzecihnis= /home/example/cloud
+Template= /home/example/cloud
+Plugin-Reset= false
+World-Reset= false
+Auto-Start= false
+Ram= 2
+Screen-Name: Event
+
+#Lobby Manager
+Lobby-Server-Verzecihnis= /home/example/cloud
+Anzahl-Lobbys= 1
+Template= /home/example/cloud
+Plugin-Reset= false
+World-Reset= false
+Auto-Start= false
+Ram= 2
+Screen-Name: Lobby
+
+#Spiel Modie Server
+Modie-1= /home/example/cloud (Name = Screen Name)
+Modie-2= /home/example/cloud
+Modie-3= /home/example/cloud
+done

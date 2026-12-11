@@ -1,0 +1,132 @@
+command /le-essentials-redstone:
+	trigger:
+		open chest inventory with 4 rows named "&aRedstone" to player
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to redstone named "&b10x &aRedstone   &7-   &7350 Emeralds"
+		set slot 10 of player's current inventory to repeater named "&b1x &aRepeater   &7-   &7550 Emeralds"
+		set slot 11 of player's current inventory to comparator named "&b1x &aKomparator   &7-   &7700 Emeralds"
+		set slot 12 of player's current inventory to piston named "&b1x &aKolben   &7-   &71000 Emeralds"
+		set slot 13 of player's current inventory to sticky piston named "&b1x &aKlebriger Kolben   &7-   &71200 Emeralds"
+		set slot 14 of player's current inventory to redstone block named "&b10x &aRedstone Block   &7-   &72800 Emeralds"
+		set slot 15 of player's current inventory to lever named "&b1x &aHebel   &7-   &7100 Emeralds"
+		set slot 16 of player's current inventory to redstone torch named "&b10x &aRedstone Fackel   &7-   &7600 Emeralds"
+		set slot 17 of player's current inventory to tnt named "&b2x &aTNT   &7-   &73500 Emeralds"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+
+on inventory click:
+	if player's current inventory's name is "&aredstone":
+		cancel event
+        #### Stein
+		if clicked slot is 9:
+			if balance of player is more than 249:
+				remove 350 from balance of player
+				give 10 redstone to player
+				send "%{server_prefix}%&7Du hast &a10 Redstone &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Repeater
+		if clicked slot is 10:
+			if balance of player is more than 549:
+				remove 550 from balance of player
+				give 1 repeater to player
+				send "%{server_prefix}%&7Du hast &a1 Repeater &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### comparator
+		if clicked slot is 11:
+			if balance of player is more than 699:
+				remove 700 from balance of player
+				give 1 comparator to player
+				send "%{server_prefix}%&7Du hast &a1 Komparator &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Piston
+		if clicked slot is 12:
+			if balance of player is more than 999:
+				remove 1000 from balance of player
+				give 1 piston to player
+				send "%{server_prefix}%&7Du hast &a8 Polirte Dioritblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Sticky Piston
+		if clicked slot is 13:
+			if balance of player is more than 1199:
+				remove 1200 from balance of player
+				give 1 sticky piston to player
+				send "%{server_prefix}%&7Du hast &a1 Klebrigen Kolben &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Redstone Block
+		if clicked slot is 14:
+			if balance of player is more than 2799:
+				remove 2800 from balance of player
+				give 10 redstone block to player
+				send "%{server_prefix}%&7Du hast &a10 Redstone Blöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Hebel
+		if clicked slot is 15:
+			if balance of player is more than 99:
+				remove 100 from balance of player
+				give 1 lever to player
+				send "%{server_prefix}%&7Du hast &a8 Polirte Schwarzsteinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Redstone Fackel
+		if clicked slot is 16:
+			if balance of player is more than 599:
+				remove 600 from balance of player
+				give 10 redstone torch to player
+				send "%{server_prefix}%&7Du hast &a10 Redstone Fackeln &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### TnT
+		if clicked slot is 17:
+			if balance of player is more than 2499:
+				remove 2500 from balance of player
+				give 2 tnt to player
+				send "%{server_prefix}%&7Du hast &a2 TNT &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

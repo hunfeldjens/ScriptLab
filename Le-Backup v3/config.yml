@@ -1,0 +1,31 @@
+#### Backup system --- Le-Cloud addon --- Script by Jens Hunfeld ####
+allow logs: true
+log directory: /home/example/cloud/backup-system/logs
+# 
+allow backup: true
+backup directory: /home/example/cloud/backup-system/Backups
+#
+allow giga backup: false   #(Beta!!)
+#
+# Please enter the tarball code! zip= .zip // gzip= .gz // cfv= .tar // cfvz= .tar.gz // bzip2= bzip2 or -xfvj =tar.bz2
+Tar Code: zip 
+#
+backup name: BlockTown
+#
+WebAPI: false
+WebAPI directory: /srv/example/web-downloads/
+wait time: 300 #Specified in seconds
+#
+start on screen: false
+screen name: backup-script
+#
+####
+#name / directory:  #(Put 1 space between the name and the directory!)
+Server /home/example/server/
+template /home/example/template
+done
+FreeBuild /home/example/server/static/FreeBuild
+Proxy /home/example/server/static/Proxy
+Bauserver /home/example/server/static/Bauserver#
+template /home/example/template
+done #Please do not remove. Errors may occur

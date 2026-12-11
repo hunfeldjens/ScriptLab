@@ -1,0 +1,78 @@
+# ChatSystem by Lehrling
+
+on chat:
+	if message contains "hure" or "nutte" or "bastard" or "hurensohn" or "scheiss" or "sohn" or "penner" or "ficker" or "SimplyPXL.de":
+		send "&4System &7» &cChatnachricht nicht gesendet!"
+		send "&4System &7» &7Grund: &4Chatvergehen"
+		send "&4System &7» &7Bitte benutze eine andere Ausdrucksweise!" to player
+		cancel event
+		stop
+	else:
+		if player do not have permission "spigot.chat.system.admin":
+			if player do not have permission "spigot.chat.system.dev":
+				if player do not have permission "spigot.chat.system.srmod":
+					if player do not have permission "spigot.chat.system.mod":
+						if player do not have permission "spigot.chat.system.Builder":
+							if player do not have permission "spigot.chat.system.sup":
+								if player do not have permission "spigot.chat.system.VIP":
+									if player do not have permission "spigot.chat.system.content":
+										if player do not have permission "spigot.chat.system.premium":
+											broadcast "&7%player%&7: &f%message%"
+										else:
+											broadcast "&6Premium &7» &7%player%&7: &f%message%"
+									else:
+										broadcast "&dContent &7» &7%player%&7: &f%colored message%"
+								else:
+									broadcast "&AEmerald &7» &7%player%&7: &f%colored message%"
+							else:
+								broadcast "&2Supporter &7» &7%player%&7: &f%colored message%"
+						else:
+							broadcast "&eBuilder &7» &7%player%&7: &f%colored message%"
+					else:
+						broadcast "&cMod &7» &7%player%&7: &f%colored message%"
+				else:
+					broadcast "&cSr.Mod &7» &7%player%&7: &f%colored message%"
+			else:
+				broadcast "&3Developer &7» &3%player%&7: &f%colored message%"
+		else:
+			broadcast "&4Admin &7» &4%player%&7: &f%colored message%"
+		cancel event
+		stop	
+
+
+command /color [<text>]:
+	permission: spigot.system.color
+	aliases: /c
+	trigger:
+		if arg-1 is not set:
+			send "&8&l[&6&lColor&8&l] &6/color &0Black, &1Blue, &2DarkGreen, &3DarkAqua, &4DarkRed, &5DarkPurple, &6Gold, &7Gray, &8DarkGray, &9Blue, &aGreen, &bAqua, &cRed, &dLightPurple, &eYellow, &fWhite, &lBold&r, &oItalic&r, &nUnderline&r, &mStrike&r, &kMagic &r(Magic)" to player
+			stop
+		set {_check} to "%{@c}%"
+		set {@c} to "" if arg-1 is "Clear", "Reset" or "Default"
+		set {@c} to "&0" if arg-1 is "Black" or "&0"
+		set {@c} to "&1" if arg-1 is "DarkBlue" or "&1"
+		set {@c} to "&2" if arg-1 is "DarkGreen" or "&2"
+		set {@c} to "&3" if arg-1 is "DarkAqua" or "&3"
+		set {@c} to "&4" if arg-1 is "DarkRed" or "&4"
+		set {@c} to "&5" if arg-1 is "DarkPurple" or "&5"
+		set {@c} to "&6" if arg-1 is "Gold" or "&6"
+		set {@c} to "&7" if arg-1 is "Gray" or "&7"
+		set {@c} to "&8" if arg-1 is "DarkGray" or "&8"
+		set {@c} to "&9" if arg-1 is "Blue" or "&9"
+		set {@c} to "&a" if arg-1 is "Green" or "&a"
+		set {@c} to "&b" if arg-1 is "Aqua" or "&b"
+		set {@c} to "&c" if arg-1 is "Red" or "&c"
+		set {@c} to "&d" if arg-1 is "LightPurple" or "&d"
+		set {@c} to "&e" if arg-1 is "Yellow" or "&e"
+		set {@c} to "&f" if arg-1 is "White" or "&f"
+		set {@c} to "%{@c}%&l" if arg-1 is "Bold" or "&b"
+		set {@c} to "%{@c}%&o" if arg-1 is "Italics" or "&o"
+		set {@c} to "%{@c}%&n" if arg-1 is "Underline" or "&n"
+		set {@c} to "%{@c}%&m" if arg-1 is "Strike" or "&m"
+		set {@c} to "%{@c}%&k" if arg-1 is "Magic" or "&k"
+		replace all "&l" in {@c} with "" if {@c} contains "&l&l"
+		replace all "&o" in {@c} with "" if {@c} contains "&o&o"
+		replace all "&n" in {@c} with "" if {@c} contains "&n&n"
+		replace all "&m" in {@c} with "" if {@c} contains "&m&m"
+		replace all "&k" in {@c} with "" if {@c} contains "&k&k"
+		send "&8&l[&6&lColor&8&l] &cError. Invalid color!" to player if {_check} is "%{@c}%"

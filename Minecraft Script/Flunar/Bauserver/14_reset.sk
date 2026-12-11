@@ -1,0 +1,175 @@
+# ============================================================
+#  reset.sk — Variablen-Bereinigung (/reset)
+#  Skript 2.15.3 | skript-reflect 2.6.3
+#
+#  Löscht NUR unkritische Variablen (Whitelist-Prinzip):
+#  Alles, was hier nicht explizit gelistet ist, bleibt erhalten.
+#
+#  GESCHÜTZT (wird NIEMALS gelöscht):
+#    {db.*}              → Datenbank-Zugangsdaten
+#    {online::*}         → Onlinezeit-Daten (total, total_afk, start)
+#    {active::*}         → Onlinezeit-Session-Tracking
+#    {afk::*}            → AFK-System
+#    {autoload.worlds::*}→ Autoload-Cache (Daten liegen in der DB)
+#    {msg.*} / {spawn.*} / {server_*} / {ban_reason::*}
+#                        → Laufzeit-Konfiguration (erst bei /sk reload neu gesetzt)
+#
+#  GELÖSCHT (unkritisch, wird automatisch neu erzeugt):
+#    {back::*}           → /back-Positionen der Spieler
+#    {projekt.*}         → Projekt-Cache (wird sofort aus der DB neu geladen)
+#    {feature::*}        → Feature-Cache (wird sofort aus der DB neu geladen)
+#    {features::*}       → Feature-Namensliste (on load neu gesetzt)
+#    {otgui::*} / {otime_gui::*} → Onlinezeit-GUI-Cache (echte Daten liegen in der DB)
+#    GUI-Reste: {gui::*}, {gui_slot::*}, {gui_page::*},
+#               {autoload_gui_slot::*}, {admgui.*}, {infogui*}, {pagedebug::*}
+# ============================================================
+
+import:
+    java.lang.System
+
+# ── Tab-Complete ──
+on tab complete for "/reset":
+    if tab arg-1 is not set:
+        if player has permission "bauserver.admin":
+            set tab completions for position 1 to "confirm"
+
+
+# ── Bereinigung durchführen ──
+function reset_variables() :: number:
+    set {_n} to 0
+
+    # ── Offene GUIs schließen (sonst bleiben "tote" GUIs offen) ──
+    loop all players:
+        set {_u} to "%uuid of loop-player%"
+        if {gui::%{_u}%} is set:
+            close inventory of loop-player
+
+    # ── Spieler-Komfort: /back-Positionen ──
+    add amount of {back::*} to {_n}
+    delete {back::*}
+
+    # ── GUI-Reste (Sessions, Slot-Zuordnungen, Seiten) ──
+    add amount of {gui::*} to {_n}
+    delete {gui::*}
+    add amount of {gui_slot::*} to {_n}
+    delete {gui_slot::*}
+    add amount of {gui_page::*} to {_n}
+    delete {gui_page::*}
+    add amount of {autoload_gui_slot::*} to {_n}
+    delete {autoload_gui_slot::*}
+
+    # Admin-Verwaltungs-GUI
+    add amount of {admgui.action::*} to {_n}
+    delete {admgui.action::*}
+    add amount of {admgui.idx::*} to {_n}
+    delete {admgui.idx::*}
+    add amount of {admgui.page::*} to {_n}
+    delete {admgui.page::*}
+    add amount of {admgui.proj::*} to {_n}
+    delete {admgui.proj::*}
+    add amount of {admgui.welt::*} to {_n}
+    delete {admgui.welt::*}
+
+    # Projekt-Info-GUI
+    add amount of {infogui_slot::*} to {_n}
+    delete {infogui_slot::*}
+    add amount of {infogui.filter::*} to {_n}
+    delete {infogui.filter::*}
+    add amount of {infogui.sel::*} to {_n}
+    delete {infogui.sel::*}
+    add amount of {infogui.del::*} to {_n}
+    delete {infogui.del::*}
+
+    # Seiten-Debug
+    add amount of {pagedebug::*} to {_n}
+    delete {pagedebug::*}
+
+    # ── Projekt-Cache (wird direkt aus der DB neu geladen) ──
+    add amount of {projekt.names::*} to {_n}
+    delete {projekt.names::*}
+    add amount of {projekt.desc::*} to {_n}
+    delete {projekt.desc::*}
+    add amount of {projekt.world::*} to {_n}
+    delete {projekt.world::*}
+    add amount of {projekt.icon::*} to {_n}
+    delete {projekt.icon::*}
+
+    # ── Onlinezeit-GUI-Cache (echte Onlinezeit-Daten liegen in der DB!) ──
+    add amount of {otgui::*} to {_n}
+    delete {otgui::*}
+    add amount of {otgui.sel::*} to {_n}
+    delete {otgui.sel::*}
+    add amount of {otgui.action::*} to {_n}
+    delete {otgui.action::*}
+    # Alt-Format aus früheren Versionen
+    add amount of {otime_gui::*} to {_n}
+    delete {otime_gui::*}
+
+    # ── Feature-Cache (Zustände liegen in der DB) ──
+    add amount of {feature::*} to {_n}
+    delete {feature::*}
+    delete {feature_init}
+    add amount of {features::*} to {_n}
+    delete {features::*}
+    set {features::*} to "damage", "break", "place", "inventory", "pickup", "hunger", "weather", "craft", "drop", "farmland", "explosion", "blockbreak", "blockplace", "blockdamage", "mobspawn", "summon", "operator", "firespread", "leafdecay", "liquidflow", "itemdamage", "portal", "gravity", "falldamage", "daynight", "commandblocks", "mobgriefing"
+
+    # ── Caches sofort aus der DB wiederherstellen ──
+    proj_cache_reload()
+    autoload_cache_reload()
+    feature_db_load_all()
+
+    return {_n}
+
+
+# ── /reset [confirm] ──
+command /reset [<text>]:
+    permission: bauserver.admin
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        set {_key} to "%sender%"
+
+        # ── Bestätigung ──
+        if arg-1 is "confirm":
+            if {reset.pending::%{_key}%} is not set:
+                prefix_sender(sender, "<red>Keine Bereinigung angefordert. <gray>Nutze zuerst <green>/reset<gray>.")
+                stop
+            set {_elapsed} to System.currentTimeMillis() - {reset.pending::%{_key}%}
+            if {_elapsed} > 60000:
+                delete {reset.pending::%{_key}%}
+                prefix_sender(sender, "<red>Die Anfrage ist abgelaufen. <gray>Nutze erneut <green>/reset<gray>.")
+                stop
+            delete {reset.pending::%{_key}%}
+
+            prefix_sender(sender, "<gray>Bereinigung läuft...")
+            set {_n} to reset_variables()
+
+            send "" to sender
+            send "<dark_gray><strikethrough>               </strikethrough><dark_green>【 <green>Variablen-Reset <dark_green>】<dark_gray><strikethrough>               </strikethrough>" to sender
+            prefix_sender(sender, "<green>Bereinigung abgeschlossen!")
+            prefix_sender(sender, "<gray>Gelöschte Variablen-Einträge: <white>~%{_n}%")
+            prefix_sender(sender, "<gray>Projekt- & Feature-Cache aus der DB neu geladen.")
+            send "" to sender
+            prefix_sender(sender, "<dark_gray>Unangetastet: Onlinezeit, AFK, Datenbank,")
+            prefix_sender(sender, "<dark_gray>Autoload-Welten, Konfiguration.")
+            send "<dark_gray><strikethrough>                                                </strikethrough>" to sender
+            send "[Flunar-Reset] %sender% hat die Variablen-Bereinigung ausgeführt (~%{_n}% Einträge)." to console
+            stop
+
+        # ── Übersicht + Sicherheitsabfrage ──
+        set {reset.pending::%{_key}%} to System.currentTimeMillis()
+        send "" to sender
+        send "<dark_gray><strikethrough>               </strikethrough><red>【 <yellow>Variablen-Reset <red>】<dark_gray><strikethrough>               </strikethrough>" to sender
+        send "" to sender
+        prefix_sender(sender, "<gray>Folgende Variablen werden <red>gelöscht<gray>:")
+        prefix_sender(sender, "<dark_gray>• <white>/back<dark_gray>-Positionen aller Spieler")
+        prefix_sender(sender, "<dark_gray>• GUI-Reste (Sessions, Slots, Seiten, Debug)")
+        prefix_sender(sender, "<dark_gray>• Projekt- & Feature-Cache <dark_gray>(sofort aus der DB neu geladen)")
+        prefix_sender(sender, "<dark_gray>• Onlinezeit-GUI-Cache <dark_gray>(echte Daten bleiben in der DB)")
+        send "" to sender
+        prefix_sender(sender, "<gray>Bleibt <green>erhalten<gray>:")
+        prefix_sender(sender, "<dark_gray>• <green>Onlinezeit & AFK-Daten")
+        prefix_sender(sender, "<dark_gray>• <green>Datenbank-Variablen")
+        prefix_sender(sender, "<dark_gray>• <green>Autoload-Welten <dark_gray>(Feature-Toggles jetzt in der DB)")
+        send "" to sender
+        prefix_sender(sender, "<red>⚠ Bestätige mit <white>/reset confirm <dark_gray>(60 Sekunden gültig)")
+        send "<dark_gray><strikethrough>                                                </strikethrough>" to sender

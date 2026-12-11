@@ -1,0 +1,133 @@
+command /le-essentials-setzlinge:
+	trigger:
+		open chest inventory with 4 rows named "&aSetzlinge" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows 
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to oak sapling named "&aEichen Setzling   &7-   &7500 Emeralds"
+		set slot 10 of player's current inventory to spruce sapling named "&aFichten Setzling   &7-   &7500 Emeralds"
+		set slot 11 of player's current inventory to birch sapling named "&aBirken Setzling   &7-   &7500 Emeralds"
+		set slot 12 of player's current inventory to jungle sapling named "&aTropenbaum Setzling   &7-   &7500 Emeralds"
+		set slot 13 of player's current inventory to acacia sapling named "&aAkazien Setzling   &7-   &7500 Emeralds"
+		set slot 14 of player's current inventory to dark oak sapling named "&aSchwarzeiche Setzling   &7-   &7500 Emeralds"
+		set slot 15 of player's current inventory to cherry sapling named "&aKirsch Setzling   &7-   &7500 Emeralds"
+		set slot 16 of player's current inventory to flowering azalea named "&aBlühende Azalee   &7-   &7500 Emeralds"
+		set slot 17 of player's current inventory to sunflower named "&aSonnenblume   &7-   &7250 Emeralds"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 22 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+
+on inventory click:
+	if player's current inventory's name is "&aSetzlinge":
+		cancel event
+        #### Eichen Setzling
+		if clicked slot is 9:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give oak sapling to player
+				send "%{server_prefix}%&7Du hast ein &aEichen Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Fichten Setzling
+		if clicked slot is 10:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give spruce sapling to player
+				send "%{server_prefix}%&7Du hast ein &aFichten Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Birken Setzling
+		if clicked slot is 11:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give birch sapling to player
+				send "%{server_prefix}%&7Du hast ein &aBirken Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Jungle Setzling
+		if clicked slot is 12:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give jungle sapling to player
+				send "%{server_prefix}%&7Du hast ein &aTropenbaum Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Akazien Setzling
+		if clicked slot is 13:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give acacia sapling to player
+				send "%{server_prefix}%&7Du hast ein &aAkazien Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Schwarzeichen Setzling
+		if clicked slot is 14:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give dark oak sapling to player
+				send "%{server_prefix}%&7Du hast ein &aSchwarzeichen Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Kirsch Setzling
+		if clicked slot is 15:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give cherry sapling to player
+				send "%{server_prefix}%&7Du hast ein &aKirsch Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Azalee Setzling
+		if clicked slot is 16:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give flowering azalea to player
+				send "%{server_prefix}%&7Du hast ein &aAzalee Setzling &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Sonnenblume
+		if clicked slot is 17:
+			if balance of player is more than 249:
+				remove 250 from balance of player
+				give sunflower to player
+				send "%{server_prefix}%&7Du hast eine &aSonnenblume &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

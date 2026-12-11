@@ -1,0 +1,173 @@
+options:
+	Prefix: &4System &7»
+	Servername: &6LehrlingMC
+	KeineRechte: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+
+command /tban [<offline player>] [<integer>]:
+	executable by: player, console
+	permission: spigot.system.tban
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		if player has permissions "spigot.system.tban":
+			if arg-1 has permissions "spigot.system.noban":
+				send "{@Prefix} &7Du kannst diesen Spieler &cnicht &7bannen."
+			else if arg-1 is not set:
+				send "&8» &8&m-------------&r &7× &cBan&f-&cTemplates &7» &7× &8&m-------------&r &8«"
+				send "{@Prefix} &7ID&f: &e1 &8➵ &cClient-Modifikationen"
+				send "{@Prefix} &7ID&f: &e2 &8➵ &cBannumgehung"
+				send "{@Prefix} &7ID&f: &e3 &8➵ &cBetrügerische Handlungen"
+				send "{@Prefix} &7ID&f: &e4 &8➵ &cUnerlaubter Skin/Name"
+				send "{@Prefix} &7ID&f: &e5 &8➵ &cBugusing"
+				send "{@Prefix} &7ID&f: &e6 &8➵ &cReport Missbrauch"
+				send "{@Prefix} &7ID&f: &e7 &8➵ &cChat Verhalten"
+				send "{@Prefix} &7ID&f: &e8 &8➵ &cVirtuelles Hausverbot"
+			else if arg-2 is not set:
+				send "&8» &8&m-------------&r &7× &cBan&f-&cTemplates &7» &7× &8&m-------------&r &8«"
+				send "{@Prefix} &7ID&f: &e1 &8➵ &cClient-Modifikationen" 
+				send "{@Prefix} &7ID&f: &e2 &8➵ &cBannumgehung"
+				send "{@Prefix} &7ID&f: &e3 &8➵ &cBetrügerische Handlungen"
+				send "{@Prefix} &7ID&f: &e4 &8➵ &cUnangemessener Spieler Skin und oder Name"
+				send "{@Prefix} &7ID&f: &e5 &8➵ &cBugusing"
+				send "{@Prefix} &7ID&f: &e6 &8➵ &cReport Missbrauch" 
+				send "{@Prefix} &7ID&f: &e7 &8➵ &cChat Verhalten"
+				send "{@Prefix} &7ID&f: &e8 &8➵ &cVirtuelles Hausverbot"
+			else if arg-2 is 1:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cClient-Modifikationen"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 2:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cBannumgehung"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 3:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cBetrügerische Handlungen"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 4:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cUnerlaubter Skin/Name"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 5:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cBugusing"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 6:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cReport Missbrauch"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 7:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cChat Verhalten"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is 8:
+				execute console command "effect give %arg-1% minecraft:levitation 5 3 true"
+				wait 3 second
+				execute console command "effect give %arg-1% minecraft:blindness 2 5 true"
+				wait 1 second
+				execute console command "execute at %arg-1% run summon minecraft:lightning_bolt ~ ~5 ~"
+				wait 10 ticks
+				execute console command "ban %arg-1% %arg-2%"
+				loop all players:
+					loop-player has the permission "spigot.system.tban":
+						message "" 
+						message "{@Prefix} &7Spieler &e%arg-1% &7wurde von Server verbannt." 
+						message "{@Prefix} &7Grund: &cVirtuelles Hausverbot"
+						message "{@Prefix} &7Aussteller: &c%player%"
+						message "" 
+			else if arg-2 is bigger than 9:
+				send "&8» &8&m-------------&r &7× &cBan&f-&cTemplates &7» &7× &8&m-------------&r &8«"
+				send "{@Prefix} &7ID&f: &e1 &8➵ &cClient-Modifikationen"
+				send "{@Prefix} &7ID&f: &e2 &8➵ &cBannumgehung"
+				send "{@Prefix} &7ID&f: &e3 &8➵ &cBetrügerische Handlungen"
+				send "{@Prefix} &7ID&f: &e4 &8➵ &cUnangemessener Spieler Skin und oder Name"
+				send "{@Prefix} &7ID&f: &e5 &8➵ &cBugusing"
+				send "{@Prefix} &7ID&f: &e6 &8➵ &cReport Missbrauch"
+				send "{@Prefix} &7ID&f: &e7 &8➵ &cChat Verhalten"
+				send "{@Prefix} &7ID&f: &e8 &8➵ &cVirtuelles Hausverbot"
+			else if arg-2 is smaller than 1:
+				send "&8» &8&m-------------&r &7× &cBan&f-&cTemplates &7» &7× &8&m-------------&r &8«"
+				send "{@Prefix} &7ID&f: &e1 &8➵ &cClient-Modifikationen"
+				send "{@Prefix} &7ID&f: &e2 &8➵ &cBannumgehung"
+				send "{@Prefix} &7ID&f: &e3 &8➵ &cBetrügerische Handlungen"
+				send "{@Prefix} &7ID&f: &e4 &8➵ &cUnangemessener Spieler Skin und oder Name"
+				send "{@Prefix} &7ID&f: &e5 &8➵ &cBugusing"
+				send "{@Prefix} &7ID&f: &e6 &8➵ &cReport Missbrauch"
+				send "{@Prefix} &7ID&f: &e7 &8➵ &cChat Verhalten"
+				send "{@Prefix} &7ID&f: &e8 &8➵ &cVirtuelles Hausverbot"

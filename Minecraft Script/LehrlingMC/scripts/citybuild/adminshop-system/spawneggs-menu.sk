@@ -1,0 +1,132 @@
+command /le-essentials-spawneggs:
+	trigger:
+		open chest inventory with 4 rows named "&aSpawn-Eier" to player
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to sheep spawn egg named "&aSchaf Spawnei   &7-   &7800.000 Emeralds"
+		set slot 10 of player's current inventory to pig spawn egg named "&aSchwein Spawnei   &7-   &7800.000 Emeralds"
+		set slot 11 of player's current inventory to cow spawn egg named "&aKuh Spawnei   &7-   &7800.000 Emeralds"
+		set slot 12 of player's current inventory to Rabbit spawn egg named "&aHasen Spawnei   &7-   &7800.000 Emeralds"
+		set slot 13 of player's current inventory to Axolotl spawn egg named "&aAxolotl Spawnei   &7-   &7800.000 Emeralds"
+		set slot 14 of player's current inventory to turtle spawn egg named "&aSchildkröten Spawnei   &7-   &7800.000 Emeralds"
+		set slot 15 of player's current inventory to parrot spawn egg named "&aPapageien Spawnei   &7-   &7800.000 Emeralds"
+		set slot 16 of player's current inventory to sniffer spawn egg named "&aSchnüffler Spawnei   &7-   &7800.000 Emeralds"
+		set slot 17 of player's current inventory to villager spawn egg named "&aVilliager Spawnei   &7-   &71.200.000 Emeralds"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+
+on inventory click:
+	if player's current inventory's name is "&aSpawn-Eier":
+		cancel event
+        #### Schaf Spawnei
+		if clicked slot is 9:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 sheep spawn egg to player
+				send "%{server_prefix}%&7Du hast &aSchaf Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Schwein Spawnei
+		if clicked slot is 10:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 pig spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aSchweine Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Kuh Spawnei
+		if clicked slot is 11:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 cow spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aKuh Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Hase Spawnei
+		if clicked slot is 12:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 rabbit spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aHasen Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Axolotl Spawnei
+		if clicked slot is 13:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 Axolotl spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aAxolotl Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Schildkröte Spawnei
+		if clicked slot is 14:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 turtle spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aSchildkröten Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Papageien Spawnei
+		if clicked slot is 15:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 parrot spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aPapageien Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Schnüffler Spawnei
+		if clicked slot is 16:
+			if balance of player is more than 799000:
+				remove 800000 from balance of player
+				give 1 sniffer spawn egg to player
+				send "%{server_prefix}%&7Du hast ein&aSchnüffler Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Dorfbewohner Spawnei
+		if clicked slot is 17:
+			if balance of player is more than 1199000:
+				remove 1200000 from balance of player
+				give 1 villager spawn egg to player
+				send "%{server_prefix}%&7Du hast ein &aDorfbewohner Spawnei &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

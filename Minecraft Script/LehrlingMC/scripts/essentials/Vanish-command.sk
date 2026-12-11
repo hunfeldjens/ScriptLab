@@ -1,0 +1,26 @@
+options:
+	prefix: &4System &7»  
+	vanish-permission: spigot.system.vanish
+	#join-message: &7
+	#leave-message: &7
+
+command /vanish:
+	permission: {@vanish-permission}
+	trigger:
+		if {vanish.%player%} is true:
+			set {vanish.%player%} to false
+			#broadcast "{@join-message}"
+			reveal player to all players
+			add 1 to {players.online}
+			loop all players:
+				if loop-player has permission "{@vanish-permission}":
+					send "&a&lStaff &8▪ &a%player% &7unvanished." to loop-player
+		else:
+			set {vanish.%player%} to true
+			#broadcast "{@leave-message}"
+			hide player from all players
+			remove 1 from {players.online}
+			loop all players:
+				if loop-player has permission "spigot.system.vanish":
+					send "{@prefix} &a%player% &7vanished." to loop-player
+					reveal player to loop-players

@@ -1,0 +1,188 @@
+command /espawn:
+    permission: system.spigot.spawn
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        teleport player to location(0.5, 72, 0.5, world "world")
+        send "%{server_prefix}%Teleportiere dich zum Spawn."
+
+command /CityBuild:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: city,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aCityBuild &7gesendet"
+        connect player to "CityBuild-0"
+
+command /farmwelt:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: farm,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aFarmwelt &7gesendet"
+        connect player to "Farmwelt-0"
+
+command /lobby:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: l, hub,
+    trigger:
+        send "%{server_prefix}%&7Du befindest dich bereits auf der Lobby."
+
+command /adminshop:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: shop,
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aAdminShop &7gesendet"
+        connect player to "Adminshop-0"
+
+on first join:
+    teleport player to location(0.5, 72, 0.5, world "world")
+    teleport player to {spawn}
+
+on respawn:
+    teleport player to location(0.5, 72, 0.5, world "world")
+    teleport player to {spawn}
+
+on join:
+    teleport player to location(0.5, 72, 0.5, world "world")
+    teleport player to {spawn}
+
+
+
+
+command /setspawn:
+	permission: system.spigot.lobby.admin
+	permission message: &cNanana Lehrling sagt NEIN!
+	trigger:
+		message "&6You have &cset spawn&6 at your location!"
+		set {spawn} to location of player
+
+command /spawn [<player>]:
+	aliases: hub, lobby
+	permission: spawn.spawn
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	description: Teleport dich zum Spawn.
+	trigger:
+		if {spawn} isn't set:
+			message "&4Error:&c spawn is not set!"
+			stop
+		else:
+			argument 1 is not set:
+				teleport player to {spawn}
+			else:
+				if sender has permission "spawn.spawn.others":
+					if argument is online:
+						teleport argument to {spawn}
+					if sender is a player:
+						message "" to argument 1
+					if sender is not a player:
+						message "&6You have been teleported to spawn by &cConsole&6." to argument 1
+						teleport player to {spawn}
+				else:
+					message "&4System &7» &7Leider kennen wir diesen Befehl nicht."
+
+command /delspawn:
+	permission: spawn.spawn.delete
+	permission message: &cSorry, but you don't have permission to execute this command!
+	description: Unset spawn location.
+	trigger:
+		delete {spawn}
+		message "&6You have successfully unset &cspawn6!"
+
+
+on damage:
+	cancel event
+	
+
+on break:
+	target block is wheat:
+		give wheat to player
+		cancel event
+
+on break:
+	target block is carrot:
+		give carrots to player
+		cancel event
+
+on break:
+	target block is potatoes:
+		give potatoes to player
+		cancel event
+
+on break:
+	cancel event
+
+on place:
+	cancel event
+
+on inventory click:
+	cancel event
+
+on pick up:
+	cancel event
+	
+on hunger metre change:
+	cancel event
+	
+on weather change:
+	cancel event
+	
+on craft:
+	cancel event
+	
+on drop:
+	cancel event
+
+
+on join:
+	clear player's inventory
+	set slot 2 of player to compass named "&8● &aNavigator &8| &7&oRechtsklick"
+	set slot 8 of player to skull named "&8● &eGadgets &8| &7&oRechtsklick"
+	set slot 17 of player to emerald named "&8● &9Snax & Lehrling sind Süßer &8| &7&oRechtsklick"
+	player has the permission "spigot.lobby.system.Builder":
+		set slot 6 of player to redstone named "&8● &eBauserver &8| &7&oRechtsklick"
+	set player's health to 3
+	set player's max health to 3
+	set player's hunger to 20
+	send "&8&m----------------------------------------------------"
+	send ""
+	send "     &8➤ &7Herzlich Willkommen auf PixelHöhle.de"
+	send "     &8➤ &7Wir wünschen dir viel Spaß."
+	send ""
+	send "&8&m----------------------------------------------------"
+	
+on rightclick with compass:
+	execute player command "navigatormenu"
+
+on rightclick with skull:
+	execute player command "uc menu"
+
+on rightclick with redstone:
+	connect player to "Bauserver"
+
+command /navigatormenu:
+    trigger:
+        open chest inventory with 1 rows named "&6Inventar" to player #Chest/dropper/ / 1 rows fällt bei dropper weg. Mehr kisten Zeilen Mehr rows 
+        set slot 2 of player's current inventory to axe named "&8● &a&lFarmwelt"
+        set slot 4 of player's current inventory to cake named "&8● &a&lShop"
+        set slot 6 of player's current inventory to emerald block named "&8● &a&lCity-Build"
+
+on inventory click:
+    if player's current inventory's name is "&6Inventar":
+        cancel event
+
+        if clicked slot is 2:
+            close player's inventory
+            send "%{server_prefix}%&7Du wirst zur &aFarmwelt &7gesendet"
+            connect player to "Farmwelt-0"
+
+        if clicked slot is 4:
+            close player's inventory
+            send "%{server_prefix}%&7Der Shop ist aktuell noch in Entwicklung."
+            connect player to "AdminShop-0"
+        
+        if clicked slot is 6:
+            close player's inventory
+            send "%{server_prefix}%&7Du wirst zum &aCityBuild &7gesendet"
+            connect player to "CityBuild-0"

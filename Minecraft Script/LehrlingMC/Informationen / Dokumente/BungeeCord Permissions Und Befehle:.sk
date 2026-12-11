@@ -1,0 +1,113 @@
+BungeeCord Permissions Und Befehle:
+
+Spigot Permissions & Befehle
+
+
+/back               spigot.system.back
+/tban               spigot.system.tban      (Ban Umgehung .noban)
+/color              spigot.system.color
+/ec                 spigot.system.enderchest
+/wb                 spigot.system.workbench
+/fly                spigot.system.fly
+/giveall            spigot.system.give.all
+/pl                 spigot.system.plugins
+/invsee             spigot.system.invsee
+/userinfo           spigot.system.userinfo
+/pingplayer         spigot.ping.player
+/gamemode           spigot.system.gamemode  .other
+/tpa                spigot.system.tpa
+/sun/day/rain       spigot.system.weather
+/commandwatcher     spigot.system.commandwatcher
+/privatewelt        spigot.system.bauserver
+/ltc                system.spigot.teamchat.local (lokaler Teamchat)
+/spawn              system.spigot.spawn
+/farmwelt           system.spigot.serverswitch
+/CityBuild          "
+/lobby              "
+/kopf               kopf.use
+/rtp                spigot.system.randomtp
+/home               spigot.system.temphome      (Temporär für Farmwelt)
+
+Builder Item in der Lobby:      spigot.lobby.system.Builder
+
+
+BanSystem permissions:  https://www.spigotmc.org/resources/bansystem-mit-ids-spigot-bungeecord.65863/
+econemy System:         https://www.spigotmc.org/resources/economy.87053/
+
+/unban <Spieler> - bansys.unban
+/unmute <Spieler> - bansys.unmute
+/history <Spieler> - bansys.history.show
+/history <Spieler> - bansys.history.show
+/kick <Spieler> [Grund] - bansys.kick(.admin)
+
+/check <Spieler> - bansys.check
+/deletehistory <Spieler> - bansys.history.delete
+/history <Spieler> - bansys.history.show
+Team Benachrichtigungen - bansys.notify
+
+
+Kick bypass - bansys.kick.bypass
+Ban bypass - bansys.ban.bypass
+Chatfilter bypass - bansys.bypasschatfilter
+Chatdelay bypass - bansys.bypasschatdelay
+
+
+Vanisch Permissions:    https://www.spigotmc.org/resources/supervanish-be-invisible.1331/
+
+/vanisch               spigot.system.vanisch
+Im Vanisch trozdem gesehen werden:              sv.see
+Keiner kann deinen Vanish zustand ändern:       sv.notoggle
+Stilles truhen öffnen:                          sv.silentchest
+
+
+Chat:
+
+Admin       spigot.chat.system.admin
+dev         spigot.chat.system.dev
+srmod       spigot.chat.system.srmod
+mod         spigot.chat.system.mod
+Builder     spigot.chat.system.Builder
+sup         spigot.chat.system.sup
+VIP         spigot.chat.system.VIP
+YouTuber    spigot.chat.system.content
+premium     spigot.chat.system.premium
+
+
+
+
+
+
+
+
+
+
+
+
+Server Ports:
+
+
+Lobby:          30000
+
+SIlentLobby:    30020
+
+CityBuild:      30100
+
+FarmServer:     30200
+
+ShopServer:     30300
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

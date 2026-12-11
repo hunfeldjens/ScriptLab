@@ -1,0 +1,37 @@
+on load:
+    set {server_prefix} to "&4System &7» "
+
+command /commandwatcher [<offlineplayer>]:
+    permission: spigot.system.commandwatcher
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    aliases: cw,
+    trigger:
+        if arg-1 is not set:
+            if {command_watcher::%player%} is not set:
+                set {command_watcher::%player%} to false
+            if {command_watcher::%player%} is false:
+                set {command_watcher::%player%} to true
+                send "%{server_prefix}%&a✔ &7Der Commandwatcher ist aktiviert."
+                stop
+            if {command_watcher::%player%} is true:
+                set {command_watcher::%player%} to false
+                send "%{server_prefix}%&c✘ &7Der Commandwatcher ist deaktiviert."
+                stop
+        else:
+            if {command_watcher::%arg-1%} is not set:
+                set {command_watcher::%arg-1%} to false
+            if {command_watcher::%arg-1%} is false:
+                set {command_watcher::%arg-1%} to true
+                send "%{server_prefix}%&a✔ &7Der Commandwatcher ist aktiviert." to arg-1
+                send "%{server_prefix}%&a✔ &7Der Commandwatcher ist für &f%arg-1% &7aktiviert."
+                stop
+            if {command_watcher::%arg-1%} is true:
+                set {command_watcher::%arg-1%} to false
+                send "%{server_prefix}%&c✘ &7Der Commandwatcher ist deaktiviert." to arg-1
+                send "%{server_prefix}%&c✘ &7Der Commandwatcher ist für &f%arg-1% &7deaktiviert."
+                stop
+
+on command:
+    loop all players:
+        if {command_watcher::%loop-player%} is true:
+            send "&ccw &8| &7%player%&8: &f""/%full command%""" to loop-player

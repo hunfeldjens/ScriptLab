@@ -1,0 +1,17 @@
+command /msg <player> <text>:
+	description: Schreibe einen anderen Spieler eine private Nachricht.
+	usage: /msg <player> <message>
+	aliases: /m
+	trigger:
+		set {chat.private.reply.%player%} to arg 1
+		set {chat.private.reply.%arg 1%} to player
+		send "&2MSG&7: &e%arg 1%&7:&7 %arg 2%" to player
+		send "&2MSG&7: &e%player%&7:&7 %arg 2%" to arg 1
+
+command /reply <text>:	
+	description: Reply command.
+	usage: /reply <message>
+	aliases: /r
+	trigger:
+		send "&2MSG&7: &e%{chat.private.reply.%player%}%&7:&7 %arg 1%" to player
+		send "&2MSG&7: &e%player%&7:&7 %arg 1%" to {chat.private.reply.%player%}

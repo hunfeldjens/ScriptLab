@@ -1,0 +1,132 @@
+command /le-essentials-steine:
+	trigger:
+		open chest inventory with 4 rows named "&aSteine" to player
+		set slot 0 of player's current inventory to black stained glass pane named "&a"
+		set slot 1 of player's current inventory to black stained glass pane named "&a"
+		set slot 2 of player's current inventory to black stained glass pane named "&a"
+		set slot 3 of player's current inventory to black stained glass pane named "&a"
+		set slot 4 of player's current inventory to black stained glass pane named "&a"
+		set slot 5 of player's current inventory to black stained glass pane named "&a"
+		set slot 6 of player's current inventory to black stained glass pane named "&a"
+		set slot 7 of player's current inventory to black stained glass pane named "&a"
+		set slot 8 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 9 of player's current inventory to stone named "&b8x &aStein   &7-   &7150 Emeralds"
+		set slot 10 of player's current inventory to cobblestone named "&b8x &aBruchstein   &7-   &750 Emeralds"
+		set slot 11 of player's current inventory to polished Granite named "&b8x &aPolirter Granit   &7-   &7300 Emeralds"
+		set slot 12 of player's current inventory to polished Diorite named "&b8x &aPolirter Diorit   &7-   &7300 Emeralds"
+		set slot 13 of player's current inventory to bricks named "&b8x &aZiegelstein   &7-   &7400 Emeralds"
+		set slot 14 of player's current inventory to stone bricks named "&b8x &aSteinziegel   &7-   &7450 Emeralds"
+		set slot 15 of player's current inventory to polished blackstone named "&b8x &aPolirter Schwarzstein   &7-   &7500 Emeralds"
+		set slot 16 of player's current inventory to smooth stone named "&b8x &aGlatter Stein   &7-   &7600 Emeralds"
+		set slot 17 of player's current inventory to quartz bricks named "&b8x &aQuartzziegel   &7-   &71500 Emeralds"
+
+		set slot 18 of player's current inventory to black stained glass pane named "&a"
+		set slot 19 of player's current inventory to black stained glass pane named "&a"
+		set slot 20 of player's current inventory to black stained glass pane named "&a"
+		set slot 21 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+		set slot 23 of player's current inventory to black stained glass pane named "&a"
+		set slot 24 of player's current inventory to black stained glass pane named "&a"
+		set slot 25 of player's current inventory to black stained glass pane named "&a"
+		set slot 26 of player's current inventory to black stained glass pane named "&a"
+
+		set slot 27 of player's current inventory to black stained glass pane named "&a"
+		set slot 28 of player's current inventory to black stained glass pane named "&a"
+		set slot 29 of player's current inventory to black stained glass pane named "&a"
+		set slot 30 of player's current inventory to black stained glass pane named "&a"
+		set slot 31 of player's current inventory to barrier named "&c&lschließen"
+		set slot 32 of player's current inventory to black stained glass pane named "&a"
+		set slot 33 of player's current inventory to black stained glass pane named "&a"
+		set slot 34 of player's current inventory to black stained glass pane named "&a"
+		set slot 35 of player's current inventory to black stained glass pane named "&a"
+
+on inventory click:
+	if player's current inventory's name is "&aSteine":
+		cancel event
+        #### Stein
+		if clicked slot is 9:
+			if balance of player is more than 149:
+				remove 150 from balance of player
+				give 8 stone to player
+				send "%{server_prefix}%&7Du hast &a8 Steinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Bruchstein
+		if clicked slot is 10:
+			if balance of player is more than 49:
+				remove 50 from balance of player
+				give 8 cobblestone to player
+				send "%{server_prefix}%&7Du hast &a8 Bruchsteinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Polirter Granit
+		if clicked slot is 11:
+			if balance of player is more than 299:
+				remove 300 from balance of player
+				give 8 polished Granite to player
+				send "%{server_prefix}%&7Du hast &a8 Polirte Granitblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Polirter Diorite
+		if clicked slot is 12:
+			if balance of player is more than 299:
+				remove 300 from balance of player
+				give 8 polished diorite to player
+				send "%{server_prefix}%&7Du hast &a8 Polirte Dioritblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Ziegelsteine
+		if clicked slot is 13:
+			if balance of player is more than 399:
+				remove 400 from balance of player
+				give 8 bricks to player
+				send "%{server_prefix}%&7Du hast &a8 Ziegelsteinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Steinziegel
+		if clicked slot is 14:
+			if balance of player is more than 449:
+				remove 450 from balance of player
+				give 8 stone bricks to player
+				send "%{server_prefix}%&7Du hast &a8 Steinziegelblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Polirter Schwarzstein
+		if clicked slot is 15:
+			if balance of player is more than 499:
+				remove 500 from balance of player
+				give 8 polished blackstone to player
+				send "%{server_prefix}%&7Du hast &a8 Polirte Schwarzsteinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Glatter Stein
+		if clicked slot is 16:
+			if balance of player is more than 599:
+				remove 600 from balance of player
+				give 8 smooth stone to player
+				send "%{server_prefix}%&7Du hast &a8 Glatte Steinblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+        #### Quartz Block
+		if clicked slot is 17:
+			if balance of player is more than 1499:
+				remove 1500 from balance of player
+				give 8 quartz bricks to player
+				send "%{server_prefix}%&7Du hast &a8 Quartzziegelblöcke &7gekauft."
+				cancel event
+			else:
+				send "%{server_prefix}%&7Leider hat du zu wenig Emeralds um dir diesen Artikel zu Kaufen."
+
+        #### zurück
+		if clicked slot is 31:
+			close player's inventory
+			cancel event

@@ -1,0 +1,15 @@
+command /spawn:
+    permission: system.spigot.spawn
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        teleport player to location(6.5, 47, -11.5, world "world")
+        send "%{server_prefix}%Teleportiere dich zum Spawn."
+
+
+on first join:
+    teleport player to location(6.5, 47, -11.5, world "world")
+
+on respawn:
+    teleport player to location(6.5, 47, -11.5, world "world")
+
+

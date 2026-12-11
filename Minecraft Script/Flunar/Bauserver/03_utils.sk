@@ -1,0 +1,116 @@
+# ============================================================
+#  utils.sk — Welt-Erstellung & Hilfsfunktionen
+#  Skript 2.15.3 | skript-reflect 2.6.3
+#  Projekt-Welten  → Namespace: projekt  → world/dimensions/projekt/<name>
+#  Privat-Welten   → Namespace: privat   → world/dimensions/privat/<uuid>
+#
+#  NamespacedKey erlaubt nur Kleinbuchstaben → immer lowercase übergeben
+# ============================================================
+
+import:
+    org.bukkit.Bukkit
+    org.bukkit.WorldCreator
+    org.bukkit.WorldType
+    org.bukkit.NamespacedKey
+
+# ── Weltname normalisieren: "projekt_lobby" → "lobby" ──
+# WorldCreator.ofKey() erzeugt Weltnamen als "<namespace>_<key>" (Unterstrich, kein Doppelpunkt)
+function world_name_clean(wn: text) :: text:
+    set {_clean} to {_wn}
+    if {_clean} starts with "projekt_":
+        set {_clean} to {_clean}.substring(8)
+    else if {_clean} starts with "privat_":
+        set {_clean} to {_clean}.substring(7)
+    else if {_clean} contains ":":
+        set {_parts::*} to {_clean} split at ":"
+        set {_clean} to {_parts::2}
+    return {_clean}
+
+# ── Safe-Backup-Sperre: keine Projekt-/Privatwelten laden oder betreten ──
+function backup_safe_world_locked(wn: text) :: boolean:
+    if {backup.safe.active} is true:
+        set {_clean} to world_name_clean({_wn})
+        if {_clean} is not "world":
+            return true
+    return false
+
+function backup_safe_deny(p: player, wn: text) :: boolean:
+    if backup_safe_world_locked({_wn}) is true:
+        prefix({_p}, "<red>Safe Backup läuft: Projekt-/Privatwelten sind gerade gesperrt.")
+        actionbar({_p}, "<red>Safe Backup läuft: Teleport blockiert.")
+        return true
+    return false
+
+# ── Projekt-Welt erstellen (Namespace: projekt) ──
+function create_project_world(name: text, typ: text) :: world:
+    if backup_safe_world_locked({_name}) is true:
+        send "[Flunar-Welt] Safe Backup aktiv: Projekt-Welt '%{_name}%' wird nicht geladen." to console
+        return {_w}
+    send "[Flunar-Welt] Erstelle Projekt-Welt '%{_name}%' (Typ: %{_typ}%)..." to console
+    set {_keyName} to {_name} in lowercase
+    set {_key} to new NamespacedKey("projekt", {_keyName})
+    set {_wc} to WorldCreator.ofKey({_key})
+    if "%{_typ}%" is "flat":
+        {_wc}.type(WorldType.FLAT)
+    set {_w} to Bukkit.createWorld({_wc})
+    if {_w} is set:
+        send "[Flunar-Welt] Projekt-Welt '%{_name}%' erfolgreich geladen." to console
+    else:
+        send "[Flunar-Welt] FEHLER: Projekt-Welt '%{_name}%' konnte nicht erstellt werden!" to console
+    return {_w}
+
+# ── Void-Welt erstellen (Namespace: projekt) ──
+function create_void_world(name: text) :: world:
+    if backup_safe_world_locked({_name}) is true:
+        send "[Flunar-Welt] Safe Backup aktiv: Void-Welt '%{_name}%' wird nicht geladen." to console
+        return {_w}
+    send "[Flunar-Welt] Erstelle Void-Welt '%{_name}%'..." to console
+    set {_keyName} to {_name} in lowercase
+    set {_key} to new NamespacedKey("projekt", {_keyName})
+    set {_wc} to WorldCreator.ofKey({_key})
+    {_wc}.type(WorldType.FLAT)
+    {_wc}.generatorSettings("{""layers"":[],""biome"":""minecraft:the_void"",""features"":false}")
+    set {_w} to Bukkit.createWorld({_wc})
+    if {_w} is set:
+        send "[Flunar-Welt] Void-Welt '%{_name}%' erfolgreich erstellt." to console
+    else:
+        send "[Flunar-Welt] FEHLER: Void-Welt '%{_name}%' konnte nicht erstellt werden!" to console
+    return {_w}
+
+# ── Privat-Welt erstellen (Namespace: privat) ──
+function create_privat_world(name: text) :: world:
+    if backup_safe_world_locked({_name}) is true:
+        send "[Flunar-Welt] Safe Backup aktiv: Privat-Welt '%{_name}%' wird nicht geladen." to console
+        return {_w}
+    send "[Flunar-Welt] Erstelle Privat-Welt '%{_name}%'..." to console
+    set {_keyName} to {_name} in lowercase
+    set {_key} to new NamespacedKey("privat", {_keyName})
+    set {_wc} to WorldCreator.ofKey({_key})
+    {_wc}.type(WorldType.FLAT)
+    set {_w} to Bukkit.createWorld({_wc})
+    if {_w} is set:
+        send "[Flunar-Welt] Privat-Welt '%{_name}%' erfolgreich erstellt." to console
+    else:
+        send "[Flunar-Welt] FEHLER: Privat-Welt '%{_name}%' konnte nicht erstellt werden!" to console
+    return {_w}
+
+# ── Spieler-Inventar leeren & zurücksetzen ──
+function clear_player_state(p: player):
+    clear {_p}'s inventory
+    clear {_p}'s ender chest
+    set {_p}'s gamemode to creative
+    set {_p}'s health to 20
+    set {_p}'s food level to 20
+    remove all potion effects from {_p}
+
+# ── Geladene Welt über bereinigten Namen finden ──
+function loaded_world_by_clean_name(wn: text) :: world:
+    set {_search} to world_name_clean({_wn})
+    loop all worlds:
+        if world_name_clean(name of loop-world) is {_search}:
+            return loop-world
+    return {_w}
+
+# ── Hinweis ──
+# Spieler werden beim Entladen direkt im jeweiligen Befehl / GUI verschoben.
+# Kein return-basierter Helfer, damit es mit älteren Skript-Versionen sauber lädt.

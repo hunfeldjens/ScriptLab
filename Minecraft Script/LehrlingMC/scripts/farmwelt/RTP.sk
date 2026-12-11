@@ -1,0 +1,73 @@
+options:
+#Minimum amount of blocks farm from X cord to tp to
+	min.x: -1500
+#maximum amount of blocks farm from X cord to tp to
+	max.x: 1500
+#Minimum amount of blocks farm from Z cord to tp to
+	min.z: -1500
+#maximum amount of blocks farm from Z cord to tp to
+	max.z: 1500
+#Amount of time before the player will be allowed to use the command again
+	cooldown: 5 minutes
+#Avoid spawning in lava, water and air
+	avoid: air or water block or lava block
+#To add worlds it would look like 
+	worlds: "world" or "world_nether" or "world_the_end"
+#	worlds: "world"
+#Permission
+	permission: spigot.system.randomtp
+#No permission message
+	PermMsg: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+#Cooldown message
+	SpamMsg: &4System &7» &7Du kannst dich alle &a5 Minuten &7erneut Teleportieren. Habe etwas geduld! 
+	NoMoveMsg: &4System &7» &7Bitte bewege dich nicht! Du wirst gleich teleportiert!
+
+on join:
+	make player execute command "/rtp"
+
+command /spawn:
+	permission: spigot.system.randomtp
+	executable by: players
+	permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+	trigger:
+		message "&4System &7» &eAuf der Farmwelt gibt es keinen Spawn."
+		message ""
+		message "&4System &7» &a/rtp &7- Teleportiere dich an eine andere Position!"
+		message "&4System &7» &a/Lobby &7- Gelange zur Lobby!"
+		message "&4System &7» &a/CityBuild &7- Gelange zum CityBuild!"
+		message "&4System &7» &a/Shop &7- Gelange zum Shop!"
+		stop
+
+Command /randomtp:
+	description: Teleportiere dich zu einer zufälligen Position
+	permission: {@permission}
+	permission message: {@PermMsg}
+	aliases: /rtp, /wild, /random
+	trigger:
+		if difference between {cooldowns::randomtp::%player%} and now < {@cooldown}:
+			send "{@SpamMsg}"
+		else:
+			send "{@NoMoveMsg}"
+			rtp(player)
+					
+function rtp(p: player):
+	delete {movewait.%{_p}%}
+	set {_loc::old} to {_p}'s location
+	continueRtpLOOP({_p}, {_loc::old})
+	   
+function continueRtpLOOP(p: player, oldloc: location):
+	if {_p}'s location is {_oldloc}:
+		set {_loc::new} to location at random number between {@min.x} and {@max.x}, 0, random number between {@min.z} and {@max.z} in {_p}'s world
+		loop blocks above {_loc::new}:
+			if loop-block and block above loop-block are air:
+				if block under loop-block is not air or water or lava or stone:
+					set {_loc::new} to location of loop-block
+					teleport {_p} to {_loc::new}
+					set {cooldowns::randomtp::%{_p}%} to now
+					if light level at {_p} <= 2:
+						set block at {_p} to torch
+						stop
+					stop
+		wait 2 ticks
+		continueRtpLOOP({_p}, {_oldloc})
+

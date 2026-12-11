@@ -1,0 +1,264 @@
+# ============================================================
+#  backup.sk — Server-Backup-System
+#  Skript 2.15.2 | skript-reflect 2.6.3
+#  Safe-/UnSafe-Backup per GUI
+#  Countdown/Status/Fortschritt laufen über Skript, nicht über screen
+#  v6: Backup-Ablauf vollständig sequenziell, kein paralleler Countdown
+# ============================================================
+
+import:
+    java.lang.ProcessBuilder
+    java.util.Arrays
+
+on tab complete for "/backup":
+    if player has permission "bauserver.builder":
+        set tab completions to "safe", "unsafe", "cancel"
+
+function startBackupProcess(script: text) :: object:
+    set {_pb} to new ProcessBuilder(Arrays.asList("bash", {_script}))
+    {_pb}.redirectErrorStream(true)
+    set {_process} to {_pb}.start()
+    return {_process}
+
+function backup_progress(mode: text, percent: number, elapsed: number):
+    set {_bar} to ""
+    loop 10 times:
+        set {_need} to loop-number * 10
+        if {_percent} >= {_need}:
+            set {_bar} to "%{_bar}%<green>█"
+        else:
+            set {_bar} to "%{_bar}%<dark_gray>░"
+    actionbar_all("<gold>%{_mode}% Backup läuft <gray>[ %{_bar}% <gray>] <yellow>%{_percent}% Prozent <dark_gray>| <gray>%{_elapsed}%s")
+
+function backup_finish(mode: text, exit: number):
+    execute console command "save-on"
+    if {backup.cancelled} is true:
+        prefix_all("<red>Backup wurde abgebrochen. Speichern wurde wieder aktiviert.")
+    else if {_exit} is 0:
+        backup_progress({_mode}, 100, 0)
+        prefix_all("<green>%{_mode}% Backup erfolgreich abgeschlossen. Speichern wurde wieder aktiviert.")
+    else:
+        prefix_all("<red>%{_mode}% Backup beendet mit Fehlercode <yellow>%{_exit}%<red>. Speichern wurde wieder aktiviert.")
+        prefix_all("<gray>Bitte Konsole/Log prüfen.")
+    delete {backup.safe.active}
+    delete {backupProcess}
+    delete {backupProcess_aktiv}
+    delete {backup.cancelled}
+
+function openBackupGUI(p: player):
+    set {_inv} to chest inventory with 3 rows named "<dark_green><bold>Backup"
+    set slot (all integers from 0 to 26) of {_inv} to gray stained glass pane named " "
+
+    set {_safe} to emerald block named "<green><bold>Safe Backup"
+    set lore of {_safe} to "<gray>Countdown + Status über Skript", "<gray>Teleportiert alle nach world", "<gray>Entlädt Projektwelten vor Start", "<red>Bauen/Abbauen und Projekt-Teleports werden blockiert"
+    set slot 11 of {_inv} to {_safe}
+
+    set {_unsafe} to redstone block named "<red><bold>UnSafe Backup"
+    set lore of {_unsafe} to "<gray>Countdown + Status über Skript", "<gray>Welten bleiben geladen", "<yellow>Keine Bau-Sperre"
+    set slot 15 of {_inv} to {_unsafe}
+
+    set slot 22 of {_inv} to barrier named "<red>Schließen"
+    open {_inv} to {_p}
+
+function backup_start_unsafe(p: player):
+    if {backupProcess_aktiv} is true:
+        prefix({_p}, "<red>Es läuft bereits ein Backup!")
+        stop
+    delete {backup.cancelled}
+    set {backupProcess_aktiv} to true
+    broadcast ""
+    prefix_all("<yellow>%{_p}% <gray>hat ein <red>UnSafe Backup <gray>gestartet.")
+    prefix_all("<gray>Welten bleiben geladen. Bauen/Abbauen bleibt erlaubt.")
+    broadcast ""
+
+    set {_timer} to 60
+    while {_timer} > 0:
+        if {backup.cancelled} is true:
+            backup_finish("UnSafe", 1)
+            stop
+        if {_timer} is 60:
+            prefix_all("<yellow>UnSafe Backup startet in <white>60 Sekunden<yellow>.")
+            send title "<yellow>Server Backup" with subtitle "<gray>Start in 60 Sekunden" to all players for 3 seconds with fadein 10 ticks and fade out 10 ticks
+        if {_timer} is 30:
+            prefix_all("<yellow>UnSafe Backup startet in <white>30 Sekunden<yellow>.")
+            send title "<yellow>Server Backup" with subtitle "<gray>Start in 30 Sekunden" to all players for 3 seconds with fadein 10 ticks and fade out 10 ticks
+            execute console command "save-all"
+        if {_timer} <= 10:
+            send title "<red>Server Backup" with subtitle "<gray>Start in %{_timer}% Sekunden" to all players for 2 seconds with fadein 0 ticks and fade out 5 ticks
+            actionbar_all("<red>Backup startet in %{_timer}% Sekunden")
+        wait 1 second
+        remove 1 from {_timer}
+
+    prefix_all("<gray>Speichere Welten...")
+    execute console command "save-all"
+    wait 20 ticks
+    execute console command "save-off"
+    wait 5 ticks
+
+    set {backupProcess} to startBackupProcess("/home/example/Bauserver/Shell/backup.sh")
+    prefix_all("<gold>Backup-Datei wird erstellt...")
+
+    set {_elapsed} to 0
+    set {_percent} to 5
+    set {_done} to false
+    while {_done} is false:
+        set {_alive} to "%{backupProcess}.isAlive()%"
+        if {_alive} is "true":
+            add 1 to {_elapsed}
+            if {_percent} < 95:
+                add 2 to {_percent}
+                if {_percent} > 95:
+                    set {_percent} to 95
+            backup_progress("UnSafe", {_percent}, {_elapsed})
+            if {backup.cancelled} is true:
+                {backupProcess}.destroyForcibly()
+            wait 1 second
+        else:
+            set {_done} to true
+
+    set {_exit} to {backupProcess}.waitFor()
+    backup_finish("UnSafe", {_exit})
+
+function backup_start_safe(p: player):
+    if {backupProcess_aktiv} is true:
+        prefix({_p}, "<red>Es läuft bereits ein Backup!")
+        stop
+    delete {backup.cancelled}
+    set {backup.safe.active} to true
+    set {backupProcess_aktiv} to true
+    broadcast ""
+    prefix_all("<yellow>%{_p}% <gray>hat ein <green>Safe Backup <gray>gestartet.")
+    prefix_all("<gray>Bauen/Abbauen und Projekt-Teleports sind bis Backup-Ende gesperrt.")
+    broadcast ""
+
+    set {_timer} to 60
+    while {_timer} > 0:
+        if {backup.cancelled} is true:
+            backup_finish("Safe", 1)
+            stop
+        if {_timer} is 60:
+            prefix_all("<yellow>Safe Backup startet in <white>60 Sekunden<yellow>.")
+            send title "<yellow>Server Backup" with subtitle "<gray>Start in 60 Sekunden" to all players for 3 seconds with fadein 10 ticks and fade out 10 ticks
+        if {_timer} is 30:
+            prefix_all("<yellow>Safe Backup startet in <white>30 Sekunden<yellow>.")
+            send title "<yellow>Server Backup" with subtitle "<gray>Start in 30 Sekunden" to all players for 3 seconds with fadein 10 ticks and fade out 10 ticks
+            execute console command "save-all"
+        if {_timer} <= 10:
+            send title "<red>Server Backup" with subtitle "<gray>Start in %{_timer}% Sekunden" to all players for 2 seconds with fadein 0 ticks and fade out 5 ticks
+            actionbar_all("<red>Backup startet in %{_timer}% Sekunden")
+        wait 1 second
+        remove 1 from {_timer}
+
+    send title "<green>Safe Backup" with subtitle "<gray>Spieler werden nach world teleportiert" to all players for 3 seconds with fadein 10 ticks and fade out 10 ticks
+    loop all players:
+        teleport loop-player to spawn location of world "world"
+    wait 10 ticks
+
+    # Temporäre Location-Variablen entfernen, bevor Projektwelten entladen werden.
+    # Sonst versucht Skript später Locations aus entladenen Welten zu speichern.
+    delete {back::*}
+    delete {fix.pos1::*}
+    delete {fix.pos2::*}
+
+    loop all worlds:
+        if name of loop-world is "world":
+            continue loop
+        unload world loop-world
+        wait 5 ticks
+
+    if {backup.cancelled} is true:
+        backup_finish("Safe", 1)
+        stop
+
+    prefix_all("<gray>Projektwelten entladen. Backup startet jetzt.")
+    prefix_all("<gray>Speichere Welten...")
+    execute console command "save-all"
+    wait 20 ticks
+    execute console command "save-off"
+    wait 5 ticks
+
+    set {backupProcess} to startBackupProcess("/home/example/Bauserver/Shell/backup.sh")
+    prefix_all("<gold>Backup-Datei wird erstellt...")
+
+    set {_elapsed} to 0
+    set {_percent} to 5
+    set {_done} to false
+    while {_done} is false:
+        set {_alive} to "%{backupProcess}.isAlive()%"
+        if {_alive} is "true":
+            add 1 to {_elapsed}
+            if {_percent} < 95:
+                add 2 to {_percent}
+                if {_percent} > 95:
+                    set {_percent} to 95
+            backup_progress("Safe", {_percent}, {_elapsed})
+            if {backup.cancelled} is true:
+                {backupProcess}.destroyForcibly()
+            wait 1 second
+        else:
+            set {_done} to true
+
+    set {_exit} to {backupProcess}.waitFor()
+    backup_finish("Safe", {_exit})
+
+command /backup [<text>]:
+    permission: bauserver.builder
+    permission message: %{server_prefix}% %{msg.no_perm}%
+    trigger:
+        if arg-1 is not set:
+            gui_open(player)
+            openBackupGUI(player)
+            stop
+        if arg-1 is "safe" or "-safe":
+            backup_start_safe(player)
+            stop
+        if arg-1 is "unsafe" or "-unsafe" or "-force":
+            backup_start_unsafe(player)
+            stop
+        if arg-1 is "cancel" or "-cancel" or "-stop":
+            if {backupProcess_aktiv} is true:
+                set {backup.cancelled} to true
+                if {backupProcess} is set:
+                    {backupProcess}.destroyForcibly()
+                execute console command "save-on"
+                delete {backup.safe.active}
+                broadcast ""
+                prefix_all("<red>Backup-Abbruch wurde angefordert!")
+                broadcast ""
+            else:
+                prefix(player, "<gray>Es läuft aktuell kein Backup.")
+            stop
+        prefix(player, "<gray>Benutzung: <green>/backup <gray>oder <green>/backup safe|unsafe|cancel")
+
+on inventory click:
+    if unformatted name of event-inventory contains "Backup":
+        cancel event
+        if event-item is not set:
+            stop
+        if event-item is air:
+            stop
+        if event-item is gray stained glass pane:
+            stop
+        if event-item is barrier:
+            close inventory of player
+            stop
+        if event-item is emerald block:
+            gui_confirm(player)
+            close inventory of player
+            backup_start_safe(player)
+            stop
+        if event-item is redstone block:
+            gui_confirm(player)
+            close inventory of player
+            backup_start_unsafe(player)
+            stop
+
+on block break:
+    if {backup.safe.active} is true:
+        cancel event
+        actionbar(player, "<red>Safe Backup läuft: Abbauen ist blockiert.")
+
+on block place:
+    if {backup.safe.active} is true:
+        cancel event
+        actionbar(player, "<red>Safe Backup läuft: Bauen ist blockiert.")

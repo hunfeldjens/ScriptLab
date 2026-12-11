@@ -1,0 +1,88 @@
+
+command /nether:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aNether &7gesendet"
+        teleport player to the spawn of world  "world_nether"
+        execute player command "/frhgiugilhjohguihliutzfzuguufzufrtfkeahiufhgioraehgjv"
+
+command /theend:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "%{server_prefix}%&7Du wirst zum &aEnd &7gesendet"
+        teleport player to the spawn of world "world_the_end"
+command /world:
+    permission: system.spigot.serverswitch
+    permission message: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+    trigger:
+        send "%{server_prefix}%&7Du wirst zur &aOberwelt &7gesendet"
+        teleport player to the spawn of world "world"
+
+
+
+
+
+
+
+
+options:
+#Minimum amount of blocks farm from X cord to tp to
+	min.x: -500
+#maximum amount of blocks farm from X cord to tp to
+	max.x: 500
+#Minimum amount of blocks farm from Z cord to tp to
+	min.z: 1500
+#maximum amount of blocks farm from Z cord to tp to
+	max.z: 500
+#Amount of time before the player will be allowed to use the command again
+	cooldown: 1 minutes
+#Avoid spawning in lava, water and air
+	avoid: air or water block or lava block
+#To add worlds it would look like 
+	worlds: "world_nether" or "world_the_end"
+#	worlds: "world"
+#Permission
+	permission: spigot.system.randomtp
+#No permission message
+	PermMsg: &4System &7» &7Leider kennen wir diesen Befehl nicht.
+#Cooldown message
+	SpamMsg: &4System &7» &7Bitte Spame den Befehl &c/nether &7nicht! 
+	NoMoveMsg: &4System &7» &7Bitte bewege dich nicht! Du wirst gleich teleportiert!
+
+
+
+Command /frhgiugilhjohguihliutzfzuguufzufrtfkeahiufhgioraehgjv:
+	description: Teleportiere dich zu einer zufälligen Position
+	permission: {@permission}
+	permission message: {@PermMsg}
+	trigger:
+		if difference between {cooldowns::randomtp::%player%} and now < {@cooldown}:
+			send "{@SpamMsg}"
+			teleport {_p} to spawn
+		else:
+			send "{@NoMoveMsg}"
+			nrtp(player)
+					
+function nrtp(p: player):
+	delete {movewait.%{_p}%}
+	set {_loc::old} to {_p}'s location
+	ncontinueRtpLOOP({_p}, {_loc::old})
+	   
+function ncontinueRtpLOOP(p: player, oldloc: location):
+	if {_p}'s location is {_oldloc}:
+		set {_loc::new} to location at random number between {@min.x} and {@max.x}, 0, random number between {@min.z} and {@max.z} in {_p}'s world
+		loop blocks above {_loc::new}:
+			if loop-block and block above loop-block are air:
+				if block under loop-block is not air or water or lava or stone:
+					set {_loc::new} to location of loop-block
+					teleport {_p} to {_loc::new}
+					set {cooldowns::randomtp::%{_p}%} to now
+					if light level at {_p} <= 2:
+						set block at {_p} to torch
+						stop
+					stop
+		wait 2 ticks
+		ncontinueRtpLOOP({_p}, {_oldloc})
+
